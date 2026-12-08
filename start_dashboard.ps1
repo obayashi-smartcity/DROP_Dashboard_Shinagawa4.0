@@ -1,0 +1,60 @@
+﻿# ダッシュボードをローカルで表示するための簡易サーバー（Windows 標準の PowerShell だけで動きます）
+# 使い方：start_dashboard.bat をダブルクリック → ブラウザで TOP が開きます。終了はこの窓を閉じる。
+# （HTML を直接ダブルクリックすると file:// になり JSON を読み込めないため、このサーバー経由で開きます）
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$port = 8000
+$listener = $null
+while ($port -lt 8100) {
+  try {
+    $listener = New-Object System.Net.HttpListener
+    $listener.Prefixes.Add("http://localhost:$port/")
+    $listener.Start()
+    break
+  } catch {
+    $port++
+    $listener = $null
+  }
+}
+if (-not $listener) { Write-Host "空いているポートが見つかりませんでした（8000-8099）"; Read-Host "Enter で終了"; exit 1 }
+
+$types = @{
+  ".html" = "text/html; charset=utf-8"; ".htm" = "text/html; charset=utf-8"
+  ".js" = "application/javascript; charset=utf-8"; ".css" = "text/css; charset=utf-8"
+  ".json" = "application/json; charset=utf-8"; ".md" = "text/plain; charset=utf-8"
+  ".png" = "image/png"; ".jpg" = "image/jpeg"; ".jpeg" = "image/jpeg"; ".gif" = "image/gif"
+  ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp"
+}
+
+$url = "http://localhost:$port/index.html"
+Write-Host "ダッシュボードを表示しています: $url"
+Write-Host "終了するときは、この窓を閉じてください。"
+Start-Process $url
+
+$rootFull = [System.IO.Path]::GetFullPath($root)
+while ($listener.IsListening) {
+  $ctx = $listener.GetContext()
+  $res = $ctx.Response
+  try {
+    $rel = [System.Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath).TrimStart("/")
+    if ($rel -eq "") { $rel = "index.html" }
+    $path = [System.IO.Path]::GetFullPath((Join-Path $rootFull $rel))
+    if ((Test-Path $path -PathType Container)) { $path = Join-Path $path "index.html" }
+    if (-not $path.StartsWith($rootFull, [System.StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path $path -PathType Leaf)) {
+      $res.StatusCode = 404
+      $bytes = [System.Text.Encoding]::UTF8.GetBytes("404 Not Found")
+    } else {
+      $ext = [System.IO.Path]::GetExtension($path).ToLower()
+      $res.ContentType = $(if ($types.ContainsKey($ext)) { $types[$ext] } else { "application/octet-stream" })
+      $res.Headers.Add("Cache-Control", "no-store")
+      $bytes = [System.IO.File]::ReadAllBytes($path)
+    }
+    $res.ContentLength64 = $bytes.Length
+    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+  } catch {
+    $res.StatusCode = 500
+  } finally {
+    $res.OutputStream.Close()
+  }
+}

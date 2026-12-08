@@ -223,7 +223,7 @@
       </div>
 
       <div class="footer-note">
-        データソース: <code>mart_action_drop.json</code> ・ フィルタ: <code>gender</code> / <code>age_group</code> / <code>post_date</code> ・ イベント <code>ikefes-2026</code> ・
+        データソース: <code>mart_action_drop.json</code> ・ フィルタ: <code>gender</code> / <code>age_group</code> / <code>post_date</code> ・ イベント <code>culture-snack-2026</code> ・
         本ダッシュボードは社内デザインシステム（dashboard-common.css）に準拠しています。
       </div>
     </main>
@@ -270,7 +270,7 @@
   const CONFIG = {
     dataSources: ["json/mart_action_drop.json", "mart_action_drop.json"],   // 他ページと同じくフォールバック付き
     map: {
-      center: [34.6905, 135.5023], zoom: 13, minZoom: 10, maxZoom: 18,
+      center: [35.6290, 139.7410], zoom: 15, minZoom: 10, maxZoom: 18,
       // CARTO ベースマップ設定は config.js から取得（APIキーの差し替えは config.js のみ）
       cartoApiKey: MAP_CFG.cartoApiKey,
       tile: MAP_CFG.tile,
@@ -579,7 +579,12 @@ function render() {
         // データの緯度経度から自動的に地図の中心・ズームを合わせる
         const pts = POSTS.filter(p => p.lat != null && p.lng != null).map(p => [p.lat, p.lng]);
         if (pts.length) {
-          map.fitBounds(L.latLngBounds(pts), { padding: [30, 30] });
+          // 会場から大きく離れた少数の投稿（遠方の投稿など）で地図が引きすぎないよう、
+          // 緯度経度の中央値から約 5km 以内の投稿で表示範囲を合わせる（ピンは全件表示）
+          const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+          const cLat = med(pts.map(p => p[0])), cLng = med(pts.map(p => p[1]));
+          const near = pts.filter(p => Math.abs(p[0] - cLat) < 0.045 && Math.abs(p[1] - cLng) < 0.055);
+          map.fitBounds(L.latLngBounds(near.length ? near : pts), { padding: [30, 30], maxZoom: 17 });
         }
       }, 200);
     })
