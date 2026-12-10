@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CS2026_投稿分析_アンケート版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a newspaper graphics-desk report for Kokuyo's CULTURE SNACK team — finding first, calm, exact.
+   IDEA: a flow ledger — each DROP post (or person) is a stream that passes content → action → emotion → Kokuyo's three themes.
+   PICTURE: one large Sankey, links coloured by the theme each stream finally reaches; click any post/user to trace it.
+   COLOUR and TYPE: white ground, ink #121212, three theme hues (blue ①, orange ②, aqua ③) + greys for "outside the themes"; Noto Serif JP titles, Noto Sans JP body.
+   LAYOUT: headline + 4 figures, then the Sankey full width with a list/detail rail, then findings, then the user comparison and method. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef1f2);--sub:light-dark(#5d6468,#a5aeb3);--rule:light-dark(#dde3e6,#2a363d);
+ --panel:light-dark(#eef3f5,#18252c);--accent:light-dark(#e3120b,#ff5a4f);
+ --t1:light-dark(#257de0,#338ced);--t2:light-dark(#f47230,#e76624);--t3:light-dark(#00b894,#00a888);
+ --tx:light-dark(#b4bbbf,#5b666c);--all:light-dark(#6a4ce2,#9887ef);--tn:light-dark(#dfe4e6,#34414a);--node:light-dark(#3a4246,#c9d0d3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Noto Serif JP",serif;font-weight:700;line-height:1.25;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,3.6vw,40px)}h2{font-size:clamp(21px,2.4vw,27px);margin-bottom:10px}
+.tab{display:inline-block;background:var(--accent);color:#fff;font-size:13px;font-weight:700;padding:3px 10px;margin-bottom:14px}
+.lede{color:var(--sub);max-width:70ch;margin:12px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:2px solid var(--ink);margin-top:22px}
+.kpi{padding:12px 14px 4px 0;border-right:1px solid var(--rule)}.kpi:last-child{border:0}
+.kpi b{display:block;font-family:"Noto Serif JP",serif;font-size:clamp(26px,3vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--sub)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 10px;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;border:0;background:transparent;color:var(--ink);padding:9px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,select:focus-visible,li:focus-visible{outline:2px solid var(--t1);outline-offset:2px}
+label.ck{display:inline-flex;gap:6px;align-items:center;min-height:40px;cursor:pointer}label.ck input{width:18px;height:18px}
+select,input[type=search]{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.scroll{overflow-x:auto}
+.fig{position:relative;height:620px;min-width:980px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.rail{display:flex;flex-direction:column;gap:10px;max-height:460px}
+.rail ul{list-style:none;margin:0;padding:0;overflow:auto;flex:1;border-top:1px solid var(--rule)}
+.rail li{padding:7px 4px;border-bottom:1px solid var(--rule);font-size:13px;cursor:pointer;line-height:1.45}
+.rail li[aria-selected=true]{background:var(--panel)}.rail li b{font-variant-numeric:tabular-nums;margin-right:6px}
+.rail li small{display:block;color:var(--sub)}
+.card{background:var(--panel);padding:12px 14px;font-size:14px;border-radius:4px}.card:empty{display:none}
+.card h3{margin:0 0 4px;font-size:15px}.card p{margin:4px 0}.card .q{border-left:3px solid var(--rule);padding-left:8px;margin:6px 0}
+.pill{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--rule);margin:2px 3px 0 0}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:8px 10px;border-radius:6px;max-width:320px;opacity:0;transition:opacity .12s;z-index:9;line-height:1.5}
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin-top:8px}
+.f{background:var(--bg);padding:18px;border-top:4px solid var(--c)}.fh{display:flex;align-items:center;gap:4px;font-weight:700;font-size:15px}.fh b{margin-left:auto;font-family:"Noto Serif JP",serif;font-size:24px;white-space:nowrap;padding-left:8px}.fh{align-items:flex-start;line-height:1.35}.fh .sw{margin-top:4px;flex:none}
+.f h3{font-size:17px;margin:8px 0 6px;line-height:1.45}.f p{margin:0 0 10px;color:var(--sub);font-size:14px}.lb{margin:14px 0 4px!important;font-size:12.5px!important;font-weight:700;color:var(--ink)!important}.row em small{color:var(--sub)}.f .ex{font-size:13px;color:var(--ink)}.act{margin-top:34px}.act h3{font-size:17px;margin:0 0 4px}
+.bars{font-size:13px}.row{display:grid;grid-template-columns:8.6em minmax(0,1fr) 3.2em;gap:8px;align-items:center;padding:3px 0}
+.track{height:14px;background:var(--panel);border-radius:3px;display:flex;overflow:hidden}.track i{display:block;height:100%}
+.row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--sub);font-size:13px}td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.hi{background:color-mix(in srgb,var(--t1) 16%,transparent);font-weight:700}
+.nwg{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;margin-top:8px}.nwread{font-size:15px;margin:0 0 12px;line-height:1.7}@media(max-width:900px){.nwg{grid-template-columns:minmax(0,1fr)}}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.idea{background:var(--panel);padding:14px 16px;border-left:3px solid var(--ink)}.idea b{display:block;font-size:15.5px;margin-bottom:4px}.idea p{margin:0;font-size:14px;color:var(--sub)}.idea small{display:block;margin-top:6px;font-size:12.5px;color:var(--ink)}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.tri>div{border-top:4px solid var(--k);padding-top:10px}.tri h3{font-size:16px;margin:0 0 2px}.tri .g{font-size:12.5px;color:var(--sub);margin:10px 0 3px;font-weight:700}.tri .it{display:inline-block;font-size:13px;padding:2px 8px;margin:2px 4px 2px 0;border-radius:12px;background:var(--panel);white-space:nowrap}.tri .it em{font-style:normal;color:var(--sub);margin-left:4px;font-variant-numeric:tabular-nums}@media(max-width:800px){.tri{grid-template-columns:minmax(0,1fr)}}
+.defn{margin-top:22px;background:var(--panel);padding:16px 18px;border-left:4px solid var(--ink)}.defn h2{font-size:19px;margin-bottom:6px}.defn dl{display:grid;grid-template-columns:13em minmax(0,1fr);gap:6px 14px;margin:0;font-size:14.5px}.defn dt{font-weight:700}.defn dd{margin:0}@media(max-width:600px){.defn dl{grid-template-columns:minmax(0,1fr)}.defn dd{margin-bottom:6px}}
+.pick{margin:0 0 12px;border:1px solid var(--rule);border-radius:8px;padding:2px 12px}.pick summary{font-size:14px}.pickg{display:grid;grid-template-columns:1fr 2fr;gap:8px 20px;padding-bottom:10px}.pickg label{display:inline-flex;align-items:center;gap:5px;font-size:13px;margin:2px 12px 2px 0;min-height:30px;cursor:pointer}.pickg input{width:16px;height:16px}.mini{font:inherit;font-size:12px;font-weight:400;margin-left:8px;padding:3px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer;min-height:30px}@media(max-width:700px){.pickg{grid-template-columns:1fr}}
+.th{display:block;object-fit:cover;border-radius:6px;background:var(--rule)}.th.big{width:100%;max-width:280px;aspect-ratio:1/1;margin:6px 0}.th.sm{width:72px;height:72px;flex:none}.kp{display:flex;gap:10px;align-items:flex-start;margin:8px 0}.kp .q{margin:0}.thx{display:block;font-size:12px;color:var(--sub);margin:4px 0}
+.tog{font:inherit;font-size:15px;padding:10px 16px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.panel{background:var(--panel)}.note{font-size:13.5px;color:var(--sub)}.note li{margin:3px 0}
+details summary{cursor:pointer;font-weight:500;min-height:40px;display:flex;align-items:center}
+@media(max-width:800px){.below{grid-template-columns:minmax(0,1fr)}.rail{max-height:none}.rail ul{max-height:320px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--sub)}.stack td:empty{display:none}.row{grid-template-columns:7.5em minmax(0,1fr) 4em}}
+@media(prefers-reduced-motion:no-preference){.lk,.nd{transition:opacity .2s}}
+
+/* ---- restyle: bold editorial (black / white, purple accent, lime spark) ---- */
+:root{--bg:light-dark(#ffffff,#0c0c0c);--ink:light-dark(#000000,#f4f4f4);--sub:light-dark(#555555,#b4b4b4);--rule:light-dark(#dddddd,#2c2c2c);--panel:light-dark(#f2f2f2,#161616);--accent:light-dark(#9b2fd4,#c77bf5);--lime:#8dc63f;--node:light-dark(#111111,#e6e6e6)}
+body{font-family:"Zen Kaku Gothic New","Noto Sans JP",system-ui,sans-serif;letter-spacing:.01em}
+h1,h2{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;font-weight:900;letter-spacing:-.01em}
+h2{font-size:clamp(24px,2.8vw,34px);line-height:1.3;margin-bottom:14px}
+a{color:var(--accent)}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.panel{background:var(--panel)}
+.hero{background:#000;color:#fff;position:relative;overflow:hidden;--sub:#b8b8b8;--rule:#2e2e2e;--ink:#fff;--bg:#000;--panel:#121212}
+.hero .wrap{position:relative;z-index:1}
+.hero h1{font-size:clamp(30px,4.2vw,52px);line-height:1.22;max-width:21em;color:#fff}
+.hero .lede{color:#cfcfcf;font-size:16.5px;max-width:58ch}
+.hero .lede b{color:#fff}
+.hero .note{color:#a9a9a9}.hero a{color:#d79cff}
+.chk{position:absolute;right:max(3vw,16px);top:40px;display:grid;grid-template-columns:repeat(4,64px);gap:10px;opacity:.9}
+.chk i{display:block;width:64px;height:64px;background:#ba42f2;opacity:var(--o)}
+.chk i[style*="L"]{background:var(--lime);opacity:1}
+@media(min-width:1101px){.hero h1,.hero .lede{max-width:calc(100% - 340px)}}
+.chk i:nth-child(n+21){display:none}
+@media(max-width:1100px){.chk{display:none}}
+.defn{background:#111;border-left:4px solid #ba42f2;padding:22px 24px;margin-top:28px}
+.defn h2{font-size:20px;color:#fff}.defn dt{color:#fff}.defn dd{color:#d0d0d0}
+.kpis{border-top:3px solid #fff;margin-top:30px}
+.kpi{border-right:1px solid #333}
+.kpi b{font-family:"Outfit","Zen Kaku Gothic New",sans-serif;font-weight:800;font-size:clamp(34px,4vw,48px);letter-spacing:-.02em}
+.kpi span{color:#bdbdbd}
+.seg{border:1.5px solid var(--ink);border-radius:0}
+.seg button{font-weight:700}
+select,input[type=search]{border:1.5px solid var(--ink);border-radius:0}
+.tog,.mini{border:1.5px solid var(--ink)!important;border-radius:0!important;background:var(--ink)!important;color:var(--bg)!important;font-weight:700;letter-spacing:.02em;transition:background .15s}
+.tog:hover,.mini:hover{background:var(--accent)!important;border-color:var(--accent)!important}
+.card{border-radius:0;background:var(--panel)}
+.rail li[aria-selected=true]{background:var(--panel);box-shadow:inset 3px 0 0 var(--accent)}
+.pill{border-radius:0}
+.legend{font-size:13px}
+/* theme cards: equal row tracks so the three bar groups line up */
+.findings{grid-auto-rows:auto;row-gap:0;column-gap:18px}
+.f{display:grid;grid-row:span 12;grid-template-rows:subgrid;row-gap:0;border-radius:0;border-top:6px solid var(--c);background:var(--bg);padding:20px 20px 22px;margin-bottom:18px}
+.f>*{align-self:start}
+.fh{font-size:14px;align-items:flex-start}.fh>span,.fh>i{margin-top:6px}.fh b{font-family:"Outfit","Zen Kaku Gothic New",sans-serif;font-weight:800;font-size:30px}
+.f h3{font-weight:900;font-size:18px}
+.track{border-radius:0}.track i{border-radius:0}
+.act h3,.tri h3{font-weight:900}
+.idea{border-left:4px solid var(--ink)}
+table th{color:var(--ink);font-weight:700;border-bottom:2px solid var(--ink)}
+.tri>div{border-top-width:6px}
+
+/* round 2: smaller headings, no checker, readable definition block */
+.chk{display:none!important}
+.hero h1,.hero .lede{max-width:none!important}
+.hero h1{font-size:clamp(24px,2.9vw,36px);line-height:1.35;max-width:30em!important}
+h2{font-size:clamp(20px,2vw,26px)}
+.kpi b{font-size:clamp(28px,3vw,38px)}
+.fh b{font-size:24px}
+.defn{background:#141414;border-left:0;border-top:4px solid #ba42f2;padding:26px 28px 22px;margin-top:30px}
+.defn h2{font-size:20px;margin-bottom:10px;color:#fff}
+.defn .dlead{color:#e2e2e2;font-size:15px;line-height:1.85;margin:0 0 18px;max-width:none}
+.drows{display:grid;gap:0;border-top:1px solid #333}
+.drow{display:grid;grid-template-columns:17em minmax(0,1fr);gap:20px;padding:16px 0;border-bottom:1px solid #333}
+.dname{font-weight:700;font-size:16px;color:#fff;border-left:5px solid var(--c);padding-left:12px;line-height:1.5}
+.dname span{display:inline-block;margin-right:8px;color:var(--c)}
+.drow ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.drow li{color:#e6e6e6;font-size:15px;line-height:1.75}
+.drow li b{display:inline-block;color:#fff;background:#2a2a2a;padding:1px 10px;margin-right:10px;font-weight:700}
+.drow li.sub{padding-left:1.2em;position:relative}
+.drow li.sub::before{content:"";position:absolute;left:.2em;top:.8em;width:.5em;height:2px;background:var(--c)}
+.dnote{color:#a8a8a8;font-size:13px;line-height:1.8;margin:14px 0 0}
+@media(max-width:760px){.drow{grid-template-columns:1fr;gap:10px}}
+
+/* round 3: one common measure for every explanatory paragraph */
+.lede,.hero .lede,.note,.dlead,.defn .dlead,.dnote,ul.note{max-width:980px!important}
+.lede,.note,.dlead,.dnote{line-height:1.85}
+.band .wrap>.lede,.band .wrap>.note{margin-bottom:12px}
+.defn{max-width:1008px;box-sizing:border-box}
+.defn .dlead,.defn .dnote{max-width:none!important}
+p,li,dd,h1,h2,h3,.idea b,small{word-break:auto-phrase;line-break:strict}
+details.defn>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer;list-style:none}
+details.defn>summary::-webkit-details-marker{display:none}
+details.defn>summary h2{margin:0}
+details.defn[open]>summary{margin-bottom:10px}
+.dtog{flex:none;font-size:13px;font-weight:700;color:#000;background:#fff;padding:5px 14px;border:1.5px solid #fff}
+.dtog::before{content:"表示する ＋"}
+details.defn[open] .dtog::before{content:"閉じる －"}
+details.defn>summary:hover .dtog{background:#ba42f2;border-color:#ba42f2;color:#fff}
+details.defn>summary:focus-visible{outline:2px solid #ba42f2;outline-offset:4px}
+
+/* round 4: hero follows light / dark mode */
+.hero{background:light-dark(#ffffff,#000000);color:light-dark(#000,#fff);--ink:light-dark(#000,#fff);--bg:light-dark(#fff,#000);--sub:light-dark(#555,#b8b8b8);--rule:light-dark(#dddddd,#2e2e2e);--panel:light-dark(#f3f3f3,#121212);border-bottom:1px solid light-dark(#e2e2e2,transparent)}
+.hero h1,.hero .lede b{color:var(--ink)}
+.hero .lede{color:light-dark(#333,#cfcfcf)}
+.hero .note{color:var(--sub)}.hero a{color:light-dark(#9b2fd4,#d79cff)}
+.defn{background:light-dark(#f3f3f3,#141414)}
+.defn h2,.dname,.defn dt{color:var(--ink)}
+.defn .dlead{color:light-dark(#333,#e2e2e2)}
+.drows,.drow{border-color:light-dark(#d4d4d4,#333)}
+.drow li{color:light-dark(#222,#e6e6e6)}
+.drow li b{color:light-dark(#fff,#fff);background:light-dark(#000,#2a2a2a)}
+.dnote{color:light-dark(#666,#a8a8a8)}
+.dtog{color:light-dark(#fff,#000);background:light-dark(#000,#fff);border-color:light-dark(#000,#fff)}
+.kpis{border-top-color:var(--ink)}
+.kpi{border-right-color:light-dark(#d4d4d4,#333)}
+.kpi span{color:var(--sub)}
+
+/* round 5: clearer boundary between the top block and the first section */
+.hero{background:light-dark(#f2f2f2,#000000);border-bottom:4px solid light-dark(#000,#000);padding-bottom:clamp(36px,4vw,56px)}
+.hero{--panel:light-dark(#ffffff,#121212)}
+.defn{background:light-dark(#ffffff,#141414)}
+header.hero+section.band{padding-top:clamp(40px,4.5vw,64px)!important}
+
+/* round 6: theme cards - keep names, titles and bar labels on as few lines as possible */
+.findings{width:min(1400px,calc(100vw - 2*max(3vw,16px)));margin-left:50%;transform:translateX(-50%);column-gap:14px}
+.f{padding:18px 16px 20px}
+.fh{flex-wrap:wrap;align-items:center;row-gap:2px}
+.fh b{order:-1;flex-basis:100%;margin:0;padding:0;text-align:left;font-size:30px;line-height:1.1}
+.fh>i{margin-top:0}
+.fh .fn{white-space:nowrap;font-size:14px;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.f h3{font-size:16.5px;line-height:1.5;text-wrap:balance;word-break:auto-phrase}
+.bars{font-size:12.5px}
+.f .row{grid-template-columns:9.3em minmax(40px,1fr) 2.8em;gap:8px}
+.f .bars .row>span:first-child,.f .bars .row>:first-child{white-space:nowrap}
+
+/* round 7: emphasise the two take-away blocks; compact KPI strip */
+.keybox{margin-top:40px;background:var(--bg);border:2px solid var(--ink);border-top:8px solid var(--accent);padding:26px 30px 28px}
+.panel .keybox{background:var(--bg)}
+.keybox h3.keyh{font-size:clamp(22px,2.2vw,28px);font-weight:900;line-height:1.4;margin:0 0 12px!important;display:flex;align-items:center;gap:14px}
+.keybox h3.keyh::before{content:"";flex:none;width:16px;height:16px;background:var(--accent)}
+.keybox>.note{font-size:14.5px;color:var(--ink)}
+.act.keybox #acts{max-width:720px!important;font-size:14px}
+.act.keybox #acts .row{padding:5px 0}
+.keybox .ideas{gap:16px;margin-top:6px}
+.keybox .idea{background:var(--panel);border-left:5px solid var(--accent);padding:18px 20px}
+.keybox .idea b{font-size:17px;font-weight:900;line-height:1.5;margin-bottom:8px}
+.keybox .idea p{font-size:14.5px;color:var(--ink);line-height:1.8}
+.keybox .ideas{grid-template-columns:1fr;gap:12px}
+.keybox .idea{display:grid;grid-template-columns:minmax(0,20em) minmax(0,1fr);column-gap:32px;row-gap:6px;align-items:start}
+.keybox .idea b{grid-column:1;grid-row:1 / span 2;margin:0}
+.keybox .idea p,.keybox .idea small{grid-column:2;margin:0}
+@media(max-width:760px){.keybox .idea{grid-template-columns:1fr}.keybox .idea b,.keybox .idea p,.keybox .idea small{grid-column:1;grid-row:auto}}
+.kpis{display:flex;flex-wrap:wrap;gap:0;width:max-content;max-width:100%;margin-top:26px;border-top-width:2px}
+.kpi{padding:10px 28px 4px 0;margin-right:28px}
+.kpi:last-child{margin-right:0;padding-right:0}
+.kpi b{font-size:clamp(22px,2vw,26px)!important;line-height:1.2}
+.kpi span{font-size:12.5px}
+
+/* round 8: sources block inside the definition */
+.defn h3.dsub{font-size:15px;font-weight:900;margin:22px 0 10px;color:var(--ink);display:flex;align-items:center;gap:10px}
+.defn h3.dsub::before{content:"";width:10px;height:10px;background:var(--accent);flex:none}
+.dsrc{list-style:none;margin:0;padding:0;display:grid;gap:8px;border-top:1px solid light-dark(#d4d4d4,#333);padding-top:12px}
+.dsrc li{font-size:15px;line-height:1.75;color:light-dark(#222,#e6e6e6)}
+.dsrc li b{display:inline-block;color:#fff;background:light-dark(#000,#2a2a2a);padding:1px 10px;margin-right:8px;font-weight:700}
+
+/* round 9: supplementary corporate-booth section */
+#corp h3.csub{font-size:17px;font-weight:900;margin:30px 0 10px}
+#corp table{max-width:980px;background:var(--bg)}
+#corp th.n{text-align:right}
+#corp td small{color:var(--sub);font-size:12px}
+#corp tr.hl td,#corp td.hl{background:color-mix(in srgb,var(--accent) 10%,transparent);font-weight:700}
+.cread{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.cread li{font-size:14.5px;line-height:1.8;max-width:980px}
+.cread li b{display:block;font-size:16px;font-weight:900;margin-bottom:2px}
+
+/* round 10: corporate-booth charts */
+#corp{--cA:var(--accent);--cB:light-dark(#8a9296,#7b858a)}
+.clegend{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--sub);margin:18px 0 0}
+.clegend span{display:inline-flex;align-items:center;gap:7px}
+.clegend i{width:14px;height:14px;display:inline-block}
+.clegend i.ref,.cbar.ref .ctr i{background:repeating-linear-gradient(135deg,var(--cB) 0 2px,transparent 2px 5px)!important;outline:1px solid var(--cB);outline-offset:-1px}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:900px){.cgrid{grid-template-columns:1fr}}
+.cfig{margin:0;background:var(--panel);padding:18px 20px 16px}
+.cfig figcaption{font-size:14px;font-weight:700;margin-bottom:10px}
+.cfig.wide .cv{max-width:820px}
+.cfoot{font-size:12.5px;color:var(--sub);line-height:1.75;margin:10px 0 0}
+.cax{display:grid;grid-template-columns:11em 1fr;gap:12px;margin-bottom:2px}
+.cax-t{position:relative;height:16px;margin-right:104px;margin-left:72px;font-size:11px;color:var(--sub)}
+.cax-t i{position:absolute;transform:translateX(-50%);font-style:normal}
+.crow{display:grid;grid-template-columns:11em 1fr;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--rule)}
+.clab{font-size:13px;font-weight:700;line-height:1.45}
+.clab small{display:flex;gap:6px;flex-wrap:wrap;font-weight:500;color:var(--sub);font-size:12px;margin-top:2px}
+.thc{font-weight:700;font-size:11.5px;color:var(--ink);border-left:4px solid var(--c);padding-left:4px}
+.cbars{display:grid;gap:3px}
+.cbar{display:grid;grid-template-columns:64px 1fr 96px;gap:8px;align-items:center;cursor:default}
+.cbn{font-size:12px;color:var(--sub);text-align:right;white-space:nowrap}
+.ctr{position:relative;height:16px;background:linear-gradient(90deg,transparent calc(25% - 1px),var(--rule) calc(25% - 1px),var(--rule) 25%,transparent 25%,transparent calc(50% - 1px),var(--rule) calc(50% - 1px),var(--rule) 50%,transparent 50%,transparent calc(75% - 1px),var(--rule) calc(75% - 1px),var(--rule) 75%,transparent 75%)}
+.ctr i{display:block;height:100%;min-width:2px}
+.cbar.cA .ctr i{background:var(--cA)}.cbar.cB .ctr i{background:var(--cB)}
+.cbar.cA .cbv{font-weight:700}
+.cbv{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cbv small{color:var(--sub);font-size:11px}
+.cbar:hover .ctr i{filter:brightness(1.1)}
+
+/* round 11: data note (same component as CS2026_回遊性分析) */
+hr.thick{height:12px;border:0;margin:0;background:var(--ink)}
+.datanote{padding:22px max(5vw,16px) 26px;border-bottom:1px solid var(--rule)}
+.datanote .wrap{max-width:1240px;margin:0 auto}
+.dn-head{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.dn-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:0}
+.dn-body{display:none;grid-template-columns:8em minmax(0,980px);gap:10px 24px;margin:18px 0 0;font-size:13px;line-height:1.75}
+.dn-body.open{display:grid}
+.dn-body dt{font-weight:700}
+.dn-body dd{margin:0;color:var(--sub)}
+.dn-body dd details summary{min-height:28px;font-weight:700;color:var(--ink)}
+@media (max-width:640px){.dn-body{grid-template-columns:1fr;gap:2px}.dn-body dd{margin-bottom:10px}}
+button.tg{font:inherit;font-weight:700;font-size:13.5px;background:var(--ink);color:var(--bg);border:0;padding:9px 18px;cursor:pointer;white-space:nowrap}
+button.tg:hover{background:var(--accent);color:#fff}
+footer{padding:20px max(5vw,16px) 64px;font-size:13px;color:var(--sub)}
+footer .wrap{max-width:1240px;margin:0 auto}
+@media print{.dn-body{display:grid}button.tg{display:none}}
+
+/* round 12: stacked theme bars */
+.clegend.in{margin:0 0 10px;font-size:12px}
+.cbar.stk .ctr{display:flex}
+.cbar.stk .ctr i.sg{height:100%;min-width:0;box-shadow:inset -2px 0 0 var(--panel)}
+.cbar.stk .ctr i.sg:last-child{box-shadow:none}
+.crow.ref .ctr i{opacity:.45}
+.crow.ref .clab{color:var(--sub)}
+
+/* 図の項目をクリックしたときの投稿カード（回遊性分析「2 階・南館 1F のテーマ到達投稿」と同じ形） */
+.nd.pickable{cursor:pointer}.nd.pickable:focus{outline:none}.nd.pickable:focus-visible rect{stroke:var(--accent);stroke-width:2}
+.npost{margin-top:28px;border-top:2px solid var(--ink);padding-top:20px}
+.npost .fold-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.npost .fold-head h3{margin:0;font-size:18px;line-height:1.5}
+.npost .fold-head h3 small{font-size:13px;font-weight:700;color:var(--sub);margin-left:12px;white-space:nowrap}
+.npost .fold-head p{margin:4px 0 0;font-size:13px;color:var(--sub)}
+.pk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:16px}
+@media (max-width:1000px){.pk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.pk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.npost .fold-head{flex-direction:column;align-items:flex-start}}
+.pk{background:var(--bg);border:2px solid var(--rule);display:flex;flex-direction:column;min-width:0}
+.pk.hit{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.pk-ph{position:relative;overflow:hidden;background:#000;aspect-ratio:1/1}
+.pk-ph img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.pk-ph .pk-open{position:absolute;top:10px;left:12px;color:#fff;font-size:12px;font-weight:700;text-decoration:underline}
+.pk-ph blockquote{position:absolute;left:0;right:0;bottom:0;margin:0;padding:44px 12px 10px;color:#fff;font-size:13px;line-height:1.5;font-weight:700;
+  background:linear-gradient(to top,rgba(0,0,0,.88) 0%,rgba(0,0,0,.78) 45%,rgba(0,0,0,.45) 75%,rgba(0,0,0,0) 100%);
+  text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 1px rgba(0,0,0,.9)}
+.pk-ph .pk-tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.pk-ph .pk-tx span{display:block}
+.pk-b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.pk-where{font-size:12px;font-weight:700;line-height:1.5;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-where b{display:inline-block;background:var(--accent);color:#fff;padding:0 6px;margin-right:6px;font-weight:700}
+.pk-where i{font-style:normal}
+.pk-at{font-size:11.5px;line-height:1.5;color:var(--sub);font-variant-numeric:tabular-nums}
+.pk-tags{display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px;min-height:47px}
+.pk-tags span{border:1.5px solid var(--accent);color:var(--accent);font-size:11px;line-height:1.5;font-weight:700;padding:1px 6px}
+.pk-tags span.t1{border-color:var(--t1);color:var(--t1)}.pk-tags span.t2{border-color:var(--t2);color:var(--t2)}.pk-tags span.t3{border-color:var(--t3);color:var(--t3)}
+.pk-tags span.off{border-color:var(--rule);color:var(--sub)}
+.pk-why{font-size:11px;line-height:1.5;color:var(--sub);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:3em;margin-top:auto}
+.npost .more{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:16px;font-size:13px;color:var(--sub)}
+@media print{.npost .more button{display:none}}
+
+/* データソースの札：カーソルを重ねると 3_Data_preparation の参照先を出す */
+.srcm{display:inline-block;vertical-align:middle;position:relative;top:-.12em;margin-left:10px;padding:3px 5px;border:1px solid var(--sub);color:var(--sub);background:transparent;
+ font:700 11px/1 "Zen Kaku Gothic New",sans-serif;letter-spacing:.04em;white-space:nowrap;cursor:help;text-transform:none}
+.srcm:hover,.srcm:focus-visible,.srcm[aria-expanded=true]{background:var(--accent);border-color:var(--accent);color:#fff;outline:none}
+.srctip{position:fixed;z-index:60;display:none;width:max-content;max-width:min(460px,calc(100vw - 24px));background:var(--ink);color:var(--bg);
+ font:400 13px/1.6 "Zen Kaku Gothic New",sans-serif;padding:10px 12px;text-align:left;letter-spacing:0;pointer-events:none}
+.srctip b{display:block;font-weight:700}
+.srctip small{display:block;font-size:12px;opacity:.75;margin-bottom:6px}
+.srctip ul{margin:0;padding:0;list-style:none}
+.srctip li{padding:5px 0 0;border-top:1px solid color-mix(in srgb,var(--bg) 25%,transparent);margin-top:5px}
+.srctip li:first-child{border-top:0;margin-top:0;padding-top:0}
+.srctip code{display:block;font:700 12.5px/1.5 "Zen Kaku Gothic New",sans-serif;word-break:break-all}
+@media print{.srcm,.srctip{display:none!important}}
+
+/* 運営スタッフの切り替え（小さいボタン） */
+.opsw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:14px;font-size:12px;color:var(--sub)}
+.opsw .opsl{font-weight:700;color:var(--ink);margin-right:2px}
+.opsw button.opsb{display:inline-block;width:auto;height:auto;line-height:1.5;min-height:0;font:inherit;font-weight:700;font-size:12px;background:transparent;color:var(--ink);border:1.5px solid var(--ink);border-radius:0;padding:3px 10px;cursor:pointer;white-space:nowrap}
+.opsw button.opsb[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.opsw button.opsb:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.opsw .opsn{margin-left:6px;flex:1 1 30em;min-width:0}
+@media print{.opsw button.opsb[aria-pressed="false"]{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+ <h1>体験の形式によって、来場者が感じた効果が分かれている可能性</h1>
+ <p class="lede">特典応募時アンケートで選ばれた「得られた効果」を、回答した投稿者の投稿 60件（57人）に当てはめ、<b>「コンテンツ → 行動 → 感情 → 検証テーマ」</b>の流れで整理しました。ワークショップの投稿は 8件中 5件が③（会社のイメージ向上）で、ほかの投稿（52件中 6件）より高い割合でした（Fisher の正確検定 p=0.004）。「買う」を含む投稿は 4件すべて、雑貨に言及した投稿は 7件中 6件が①（やってみたい）、「食べる」を含む投稿は 11件中 7件、イベント全体・企画の投稿は 12件中 8件が②（交流できた）でした。アンケートは1人1つの回答で、投稿したブースについての回答ではないため、どれも次回確かめる仮説と位置づけます。<span class="srcm" data-src="hdr" tabindex="0" role="button" aria-label="データソースを表示">データソース</span></p>
+ <details class="defn">
+  <summary><h2>テーマの判定：特典応募時アンケートの回答<span class="srcm" data-src="crit" tabindex="0" role="button" aria-label="データソースを表示">データソース</span></h2><span class="dtog" aria-hidden="true"></span></summary>
+  <div class="dbody">
+  <p class="dlead">スタンプラリーの特典に応募したときのアンケート「本サービスの利用（デジタルスタンプラリー参加）後、どのような効果が得られましたか」（単一選択）の回答を、その人の投稿すべてに当てはめています。前の版で使っていた、投稿の本文や AI ラベルからの推定は使っていません（推定の結果は、投稿のカードと「ユーザー単位」の表に参考として残しています）。</p>
+  <h3 class="dsub">判定に使っているもの</h3>
+  <ul class="dsrc">
+   <li><b>特典応募時アンケート</b>（survey の アンケート分析用 xlsx、No2「得られた効果」）：投稿者と account_id で結合しています。</li>
+   <li><b>対象</b>：アンケートに回答した投稿者の投稿 60件（57人）。回答していない投稿者（22人）の投稿 35件は集計から外しています。</li>
+  </ul>
+  <h3 class="dsub">選択肢とテーマの対応</h3>
+  <div class="drows">
+   <div class="drow" style="--c:var(--t1)"><div class="dname"><span>①</span>自分らしく挑戦できる風土</div><ul>
+    <li>「自身もやってみたい（出展してみたい）と感じた」</li><li class="sub">22人・投稿 23件</li></ul></div>
+   <div class="drow" style="--c:var(--t2)"><div class="dname"><span>②</span>属性横断でのつながり</div><ul>
+    <li>「普段関わりの少ない人と会話・交流できた」</li><li class="sub">21人・投稿 23件</li></ul></div>
+   <div class="drow" style="--c:var(--t3)"><div class="dname"><span>③</span>会社への信頼・心理的安全性</div><ul>
+    <li>「所属する会社のイメージが良くなった」</li><li class="sub">11人・投稿 11件</li></ul></div>
+   <div class="drow" style="--c:var(--tx)"><div class="dname"><span>―</span>その他を選択</div><ul>
+    <li>「その他」（3つの効果のどれも選ばなかった）</li><li class="sub">3人・投稿 3件。3つのテーマのどれにも数えない</li></ul></div>
+  </div>
+  <p class="dnote">1人1つの回答のため、1件の投稿に付くテーマは1つです。回答はイベント全体の体験についてのもので、投稿したブースについての回答ではありません。2件以上投稿した 3人は、どの投稿も同じテーマになります。③の選択肢は「所属する会社」ですが、③を選んだ 11人のうち 6人は来街者で、出展企業（コクヨなど）のイメージとして読んだ可能性があります。</p>
+  </div>
+ </details>
+ <div class="kpis" id="kpis"></div>
+ <div class="opsw" role="group" aria-label="運営スタッフの扱い"><span class="opsl">運営スタッフ</span><button class="opsb" type="button" data-ops="in" aria-pressed="false">含める</button><button class="opsb" type="button" data-ops="ex" aria-pressed="false">除外する</button><span class="opsn" id="opsScope"></span></div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>コンテンツ → 行動 → 感情 → 検証テーマ<span class="srcm" data-src="sankey" tabindex="0" role="button" aria-label="データソースを表示">データソース</span></h2>
+ <p class="note" style="margin:0">1投稿を1件として集計しています（<span id="nPosts"></span>件）。線の色は、その投稿者がアンケートで選んだ効果（検証テーマ）を示します。図下の一覧で投稿を選択すると、該当する流れのみを表示します。線にカーソルを合わせると、件数と投稿IDを表示します。コンテンツ・行動・感情・検証テーマの項目をクリックすると、その項目を含む投稿を図の下に表示します。</p>
+ <div class="ctrl">
+  <label>テーマで絞る <select id="thSel"><option value="">すべて</option></select></label><span class="note" id="thN"></span>
+ </div>
+ <div class="legend" id="legend"></div>
+ <div class="grid" style="margin-top:10px">
+  <div class="scroll"><div class="fig" id="fig"><svg id="sk" role="img" aria-label="コンテンツから行動、感情、検証テーマへのサンキーダイアグラム"></svg></div></div>
+  <div class="npost" id="npost" aria-live="polite"></div>
+  <div class="below">
+   <aside class="rail">
+    <input type="search" id="q" placeholder="ID・本文・ブースで検索" aria-label="投稿を検索">
+    <ul id="list" role="listbox" aria-label="投稿の一覧"></ul>
+   </aside>
+   <div><div class="card" id="card" aria-live="polite"></div><p class="note" id="hint">左の一覧から投稿を選択すると、本文とテーマ（アンケートの回答）を表示し、上の図では該当する流れのみを強調します。</p></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="cmpSec"><div class="wrap">
+ <h2>項目ごとに、どのテーマが選ばれたか<span class="srcm" data-src="tri" tabindex="0" role="button" aria-label="データソースを表示">データソース</span></h2>
+ <p class="note" style="margin-top:0">コンテンツ・行動・感情・本文や写真に出てくるものごとに、その項目を含む投稿の投稿者がアンケートで選んだテーマの構成比を示します。一番上の「全体（基準）」と比べて色の割合が大きく違う項目が手がかりです。1件の投稿に行動・感情・モノが複数付く場合は、それぞれの項目で1件と数えます。件数が少ない項目は割合が大きく振れるため、初期設定では 2件以下の項目を隠しています。棒にカーソルを合わせると件数を表示します。</p>
+ <div class="ctrl">
+  <label>項目 <select id="cmpG"><option value="c">コンテンツ</option><option value="a">行動</option><option value="e">感情</option><option value="tt">本文に出てくるもの</option><option value="ph">写真に写っているもの</option></select></label>
+  <label>並べ順 <select id="cmpS"><option value="n">件数の多い順</option><option value="0">①の割合が高い順</option><option value="1">②の割合が高い順</option><option value="2">③の割合が高い順</option></select></label>
+  <label class="ck"><input type="checkbox" id="cmpMin" checked>2件以下の項目を隠す</label>
+ </div>
+ <div class="legend" id="cmpLeg"></div>
+ <div id="cmp" style="max-width:880px;margin-top:10px"></div>
+</div></section>
+
+<section class="band panel"><div class="wrap">
+ <h2>3つのテーマ別：そのテーマを選んだ人の投稿<span class="srcm" data-src="themes" tabindex="0" role="button" aria-label="データソースを表示">データソース</span></h2>
+ <p class="note" style="margin-top:0">テーマごとに、そのテーマをアンケートで選んだ人の投稿を抽出し、コンテンツ・行動・感情の内訳を集計しました。棒の長さは、そのテーマの投稿に占める件数です（例：①の <span id="nT1"></span>件のうち、社員の物販・展示ブースが <span id="nT1s"></span>件）。行動・感情は1件に複数付く場合があります。コンテンツ・行動・感情は、それぞれ件数の多い上位5項目までを表示しています（5位と同じ件数の項目は、一部が表示されない場合があります）。「記述なし」は除外しています（「その他を選択」のカードのみ表示）。棒にカーソルを合わせると、全体での件数を表示します。</p>
+ <div class="findings" id="findings"></div>
+ <div class="act keybox">
+  <h3 class="keyh">まとめ：行動によって、選ばれるテーマが分かれる傾向<span class="srcm" data-src="acts" tabindex="0" role="button" aria-label="データソースを表示">データソース</span></h3>
+  <p class="note" style="margin-top:0">行動ごとに、その行動を含む投稿の投稿者が選んだテーマの構成比です。「買う」は 4件すべてが①、「食べる」は 11件中 7件が②、「つくる」は 3件中 2件が③でした。「話す」（2件）・「応援する」（5件）は件数が少なく、傾向は判断できません。</p>
+  <div id="acts" style="max-width:760px"></div>
+ </div>
+</div></section>
+
+<section class="band" id="plan"><div class="wrap">
+ <h2>企画検討用ネットワーク：行動 × コンテンツ（モノ）<span class="srcm" data-src="net" tabindex="0" role="button" aria-label="データソースを表示">データソース</span></h2>
+ <p class="lede" style="margin-top:0">②（交流できた）は<b>「食べる」× 料理・お酒</b>（料理 5件中 4件、お酒 4件中 3件）と<b>「応援する」× 出展者・お店の人</b>（4件中 3件）、③（会社のイメージ向上）は<b>「つくる」× ワークショップの手元</b>（3件中 2件）と結びつく傾向です。①（やってみたい）は特定の組み合わせに偏らず、行動の記述がない物販・展示の投稿に多く見られます。</p>
+ <p class="note"><b>● 丸＝行動、■ 四角＝コンテンツ</b>（本文に出てくるもの・写真に写っているもの・その両方から選択。AIラベルの31項目。両方では、同じものが本文と写真に出ても1投稿1回と数えます）。<b>外側の薄い形＝投稿数、内側の色の形＝そのうち選んだテーマの投稿数</b>（面積で比較。名前の横は「そのテーマの件数／投稿数」）。同じ投稿に出現した行動とコンテンツを線で結び、<b>線の太さ＝その組み合わせでそのテーマを選んだ投稿数</b>を示します。そのテーマが選ばれていない組み合わせは<b>グレーの破線</b>です。「3つのテーマを並べる」では、ほぼすべての投稿がどれかのテーマに入るため、線の色は件数の多いテーマを示します。「表示する行動・コンテンツを選ぶ」で表示を切り替えられます。点を選択すると、関連する線を強調し、該当する投稿を図の下に表示します。</p>
+ <div class="ctrl">
+  <label>テーマ <select id="kmTh"><option value="0" selected>① 自分らしく挑戦できる風土</option><option value="1">② 属性横断でのつながり</option><option value="2">③ 会社への信頼・心理的安全性</option><option value="-1">3つのテーマを並べる</option></select></label>
+  <label>コンテンツ <select id="kmSrc"><option value="tt">本文に出てくるもの</option><option value="ph">写真に写っているもの</option><option value="both">両方（本文・写真）</option></select></label>
+    <label class="ck"><input type="checkbox" id="kmHit">選んだテーマの線だけ</label>
+  <label class="ck"><input type="checkbox" id="kmNone">「行動の記述なし」も入れる</label>
+ </div>
+ <details class="pick" id="kmPick"><summary>表示する行動・コンテンツを選ぶ</summary>
+  <div class="pickg"><div><p class="lb">行動 <button type="button" class="mini" data-all="a">すべて表示</button><button type="button" class="mini" data-none="a">すべて非表示</button></p><div id="kmPa"></div></div>
+  <div><p class="lb">コンテンツ <button type="button" class="mini" data-all="c">すべて表示</button><button type="button" class="mini" data-none="c">すべて非表示</button></p><div id="kmPc"></div></div></div>
+ </details>
+ <div>
+ </div>
+ <div class="nwg">
+  <div class="scroll"><div class="fig" id="kmFig" style="height:640px;min-width:720px"><svg id="km" role="img" aria-label="行動とコンテンツのネットワーク"></svg></div></div>
+  <div><div class="card" id="kmCard"></div><div id="kmHint"></div></div>
+ </div>
+ <div class="npost" id="kmPosts" aria-live="polite"></div>
+ <div class="keybox">
+  <h3 class="keyh">企画への示唆（仮説）<span class="srcm" data-src="ideas" tabindex="0" role="button" aria-label="データソースを表示">データソース</span></h3>
+  <div class="ideas" id="ideas"></div>
+ </div>
+</div></section>
+
+<section class="band panel"><div class="wrap">
+ <h2>ユーザー単位：アンケート回答と投稿内容の比較<span class="srcm" data-src="user" tabindex="0" role="button" aria-label="データソースを表示">データソース</span></h2>
+ <p class="note" style="margin-top:0">前の版では、テーマを投稿の本文と AI ラベルから推定していました。アンケートの回答と比べると、「やってみたい」を選んだ 22人のうち投稿から①と推定されたのは 5人、「交流できた」21人のうち②は 1人、「会社のイメージ向上」11人のうち③は 0人でした。感じた効果は投稿の言葉には表れにくく、本版でアンケートの回答に差し替えた理由です。</p>
+ <div class="scroll"><table id="xt"></table></div>
+ <p class="note">同伴者 × 選択した効果（アンケートに回答した投稿者）。各行で最も多い効果を強調しています。</p>
+ <div class="scroll"><table id="ct"></table></div>
+</div></section>
+
+<section class="band" id="corp"><div class="wrap">
+ <h2>企業ブースのテーマ訴求への影響は？<span class="srcm" data-src="corp" tabindex="0" role="button" aria-label="データソースを表示">データソース</span></h2>
+ <p class="lede" style="margin-top:0">現場から「企業ブースはテーマ訴求にマイナスではないか」との指摘があったため、アンケートで選ばれた効果をブースの種類別に比べました。企業ブースの投稿者で③（会社のイメージ向上）を選んだのは 10件中 1件と、社員ブース（15件中 5件）より少ないものの、<b>差は統計的に有意ではなく、企業ブースでは①（やってみたい）が半数を占めます。</b>③の差は、企業ブースに飲食が多く、③が多いワークショップが少ないという形式の違いによる可能性があります。対象が 10件と少ないため、影響の有無は判断できません。</p>
+ <p class="note">企業ブース＝出展者の種類が「企業コラボ」のブースと 304（コクヨ ヨコク研究所。今回は対象の投稿なし）。308（DROP のブース。運営側）と港南振興会（AI 分類は企業コラボだが、実態は地域団体）は比較対象から除外しています。アンケートは人ごとの回答で、投稿したブースについての回答ではありません。</p>
+ <h3 class="csub">1　投稿者が選んだテーマ</h3>
+ <div class="cgrid">
+  <figure class="cfig"><figcaption>ブース別：選ばれたテーマの構成比</figcaption>
+   <div class="clegend in" id="cleg1"></div>
+   <div class="cv" id="cv1"></div><p class="cfoot" id="cv1n"></p></figure>
+  <figure class="cfig"><figcaption>形式別：企業ブースとほかのブース</figcaption>
+   <div class="clegend in" id="cleg2"></div>
+   <div class="cv" id="cv2"></div><p class="cfoot" id="cv2n"></p></figure>
+ </div>
+ <h3 class="csub">2　投稿の中身</h3>
+ <figure class="cfig wide"><figcaption>本文に何が出てくるか（その項目が出てくる投稿の割合）</figcaption>
+  <div class="clegend in"><span><i style="background:var(--cA)"></i>企業ブース</span><span><i style="background:var(--cB)"></i>社員ブース・個人・地域ブース</span></div>
+  <div class="cv" id="cv3"></div><p class="cfoot">企業ブースの投稿は「JALがプロテイン！？」「これも京急」など、ブランドや商品への言及が中心で、作り手・お店の人への言及は見られません。</p></figure>
+ <div class="keybox">
+  <h3 class="keyh">読み取り（仮説）</h3>
+  <ul class="cread">
+   <li><b>差は統計的に有意ではない</b>③を選んだ割合は企業 10%（1/10）・社員 33%（5/15）・個人・地域 18%（2/11）。企業ブースと社員ブースの差は有意ではなく（p=0.34）、マイナスとは判断できません。</li>
+   <li><b>企業ブースは①が中心</b>企業ブースの投稿者の半数（5/10）が①（やってみたい）、4件が②（交流できた）を選んでいます。企業ブースでも、テーマにつながる効果は感じられています。</li>
+   <li><b>差の主因は形式の可能性</b>③はワークショップの投稿に多く（社員ブース 3/3、全体 5/8）、企業ブースの投稿は飲食が 6/10 を占めます。企業のワークショップ（JAL・京急の 3件）では、③が 1件ありました。</li>
+   <li><b>次回の検証方法</b>今回のアンケートは1人1回の回答で、どのブースで効果を感じたかは分かりません。スタンプ取得時にブースごとに1問聞く形にすると、ブース単位で比較できます。③の割合の差（10%と 33%）を検出するには、各 50件程度の回答が必要です。</li>
+  </ul>
+ </div>
+</div></section>
+<!-- データと集計（共通部品：大きな項目にしない・初期は閉じる・常に最下段） -->
+<hr class="thick">
+<aside class="datanote" aria-labelledby="dn-h">
+  <div class="wrap">
+    <div class="dn-head">
+      <h2 id="dn-h">データと集計</h2>
+      <button class="tg" type="button" aria-expanded="false" aria-controls="dn-body">表示する ＋</button>
+    </div>
+    <dl class="dn-body" id="dn-body">
+      <dt>元データ</dt><dd>3_Data_preparation / culture-snack-2026 の mart_action_drop（投稿）、derived の cs2026_post_labels（場所と AI ラベル）・cs2026_booth_tags（出展者の種類・体験形式）、survey のアンケート分析用 xlsx（特典応募時 No2「得られた効果」・誰と来たか、登録時の勤務先・品川区在住）。結合は artwork_id → place_code ＝ booth_no → account_id。テーマは 5_Datamart の cs2026_html_data.json（前の版の推定結果を含む）にアンケートの回答を当てはめ直したもの</dd>
+      <dt>対象と除外</dt><dd>mart_action_drop の全投稿（cs2026_post_labels 12/4 版、95件）のうち、特典応募時アンケートに回答した投稿者の投稿。運営スタッフを含めると 60件・57人、除外すると 58件・55人（ページ上部のボタンで切り替え。初期設定は「含める」）。回答していない投稿者の投稿（35件・22人）は集計から外す。見出し・リード文・説明文の数字は「含める」（60件・57人）の値</dd>
+      <dt>コンテンツ</dt><dd>出展者の種類（社員＝コクヨ社員の出展／企業コラボ／個人・地域＝個人クリエイター・地域団体）× 体験形式（飲食／物販・展示／WS）。ブースを特定しない投稿は「会場の空間（オフィス）」「ステージ」「イベント全体・企画」</dd>
+      <dt>行動・感情</dt><dd>cs2026_post_labels の AI ラベルそのまま（運営の確認前）。ラベルがない投稿は「行動の記述なし」「感情の記述なし」とし、推測で埋めていない</dd>
+      <dt>テーマ判定</dt><dd>特典応募時アンケート No2「本サービスの利用（デジタルスタンプラリー参加）後、どのような効果が得られましたか」（単一選択）の回答を、その人の投稿すべてに当てはめる。<br>① 自分らしく挑戦できる風土 ＝「自身もやってみたい（出展してみたい）と感じた」／② 属性横断でのつながり ＝「普段関わりの少ない人と会話・交流できた」／③ 会社への信頼・心理的安全性 ＝「所属する会社のイメージが良くなった」／「その他」＝ どのテーマにも数えない（その他を選択）<br>回答は人ごと・イベント全体についてで、ブースごとではない。前の版の判定（AI ラベルと本文の表現から機械的に推定）は使わず、投稿のカードと「ユーザー単位」の表に参考として残す</dd>
+      <dt>ネットワーク</dt><dd>コンテンツは post_labels の text_things（本文に出てくるもの）／photo_things（写真に写っているもの）／その両方（同じものが本文と写真に出ても 1 投稿 1 回と数える）から選ぶ。同じ投稿についた行動とコンテンツを結び、線の太さはその組み合わせで選んだテーマの投稿の数（そのテーマが選ばれていない組み合わせは灰色の点線）。点の外側は投稿数、内側は選んだテーマの投稿数。</dd>
+      <dt>構成比</dt><dd>項目（コンテンツ・行動・感情・本文や写真に出てくるもの）を含む投稿について、投稿者がアンケートで選んだテーマの割合。1件の投稿に複数の項目が付くときは、それぞれの項目で 1 件と数える</dd>
+      <dt>来場者区分</dt><dd>勤務先「コクヨ 東京品川オフィス」＝コクヨ社員、品川のビル・エリア＝品川ワーカー、それ以外で品川区在住＝住民、残り＝来街者。</dd>
+      <dt>企業ブース</dt><dd>出展者の種類が「企業コラボ」のブースと 304（コクヨ ヨコク研究所）。308（DROP のブース）と港南振興会は比較から除く。③を選んだ割合の差は Fisher の正確検定。必要な件数は、今回の割合（10%と 33%）を前提に、有意水準 5%・検出力 80% で計算</dd>
+      <dt>重み</dt><dd>1投稿＝1。1つの投稿に行動・感情・テーマが複数あるときは、すべての組み合わせに等分</dd>
+      <dt>投稿の掲載</dt><dd>対象の投稿（60件または 58件）の本文と写真。限定公開の 4件は件数に入れるが、本文・写真は載せない。それ以外の投稿の本文と写真（mart_action_drop の写真 URL をブラウザから直接読み込む）を載せる。投稿者名は出さず、U番号（初めての投稿が古い順）で表示。社内確認用で、社外に出すときは本文を外す</dd>
+      <dt>読み方の注意</dt><dd>件数が少なく（1つの項目が数件）、傾向の発見にとどまる。アンケートは1人1つの回答で、投稿したブースとの関係は直接には分からない（同じ人の効果を、その人の投稿すべてに当てはめている）。どれも相関で、示唆は次回に確かめる仮説。AI ラベルは運営の確認前の値</dd>
+      <dt>集計スクリプト</dt><dd>4_Processing の CS2026_投稿分析_データ加工.ipynb（Google Colab。前の版の推定まで）。アンケートへの差し替えと、見出し・説明文・企画への示唆・企業ブースの読み取りは 2026-12-10 に Claude が作成（Colab とプロンプト .md は未更新）</dd>
+      <dt>投稿の一覧</dt><dd><details><summary>表で見る</summary><div class="scroll"><table class="stack" id="tbl"></table></div></details></dd>
+    </dl>
+  </div>
+</aside>
+
+<footer><div class="wrap">作成：2026-12-03／アンケート版 2026-12-10｜202611_品川分析PJ｜投稿分析（社内確認用）</div></footer>
+
+<div id="tip" role="tooltip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+<script>
+{
+const OPS=(()=>{const m=location.hash.match(/ops=(in|ex)/);if(m)return m[1];try{return sessionStorage.getItem('cs2026ops')||'in'}catch(_){return 'in'}})();
+const DSET={"in": {"posts": [{"id": "D005", "at": "11-20 09:38", "u": "U04", "c": "企業コラボブース：物販・展示", "place": "株式会社大林組／CULTURE SNACKデジタルスタンプラリー by みんまちDROP", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい", "親しみ"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "出展準備中 文化祭前のわくわく感が懐かしい 楽しんでもらえるかな あの頃からの成長が試される あと6時間！", "tt": ["ブースの店構え・什器"], "ph": ["植物・苔（売り物・つくるもの）", "アート・作品・展示"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/2784de4c-aaf9-4285-9c8b-38dd31a2d197.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/2784de4c-aaf9-4285-9c8b-38dd31a2d197_thumbnail.jpeg", "w": ["出展準備中", "文化祭前のわくわく感が懐かしい", "楽しんでもらえるかな", "あの頃からの成長が試される", "あと6時間！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D006", "at": "11-20 16:42", "u": "U05", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "わくわく！ 大盛況！！ 美味しそうなものたくさん スタンプラリーたのしい！！", "tt": ["にぎわい・人の流れ", "料理（屋台の食べもの）", "スタンプ台・DROP"], "ph": ["ブースの店構え・什器", "にぎわい・人の流れ", "会場の木・緑", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/fdb14868-c4a8-4a79-ac8d-9c3e3bf5496e.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/fdb14868-c4a8-4a79-ac8d-9c3e3bf5496e_thumbnail.jpeg", "w": ["わくわく！", "大盛況！！", "美味しそうなものたくさん", "スタンプラリーたのしい！！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D008", "at": "11-20 16:53", "u": "U07", "c": "社員ブース：物販・展示", "place": "ねこだもん", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "猫大好き！ かわいいお店やってます。 みんな集まれ 癒されよう 明日も元気に過ごせるように", "tt": ["キャラクター・ぬいぐるみ・ミニチュア", "ブースの店構え・什器"], "ph": ["ブースの店構え・什器", "雑貨・アクセサリー"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/ae30c54b-3ff8-4085-8890-e662eeae48e6.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/ae30c54b-3ff8-4085-8890-e662eeae48e6_thumbnail.jpeg", "w": ["猫大好き！", "かわいいお店やってます。", "みんな集まれ", "癒されよう", "明日も元気に過ごせるように"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D009", "at": "11-20 16:53", "u": "U08", "c": "社員ブース：物販・展示", "place": "ねこだもん", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "コクヨイベントで かわいいジジを 発見🐈‍⬛ 「ねこだもん」のお店 寄ると楽しい〜", "tt": ["キャラクター・ぬいぐるみ・ミニチュア", "ブースの店構え・什器"], "ph": ["キャラクター・ぬいぐるみ・ミニチュア", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/9fd0662d-6106-45f3-9708-a134877b52c1.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/9fd0662d-6106-45f3-9708-a134877b52c1_thumbnail.jpeg", "w": ["コクヨイベントで", "かわいいジジを", "発見🐈‍⬛", "「ねこだもん」のお店", "寄ると楽しい〜"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D016", "at": "11-20 17:24", "u": "U14", "c": "企業コラボブース：飲食", "place": "港南振興会／港南牛塩もつ煮込みとワインの店", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "もつ煮 港南名物 ラムネ 塩もつ煮 まちとひとのＢ面", "tt": ["料理（屋台の食べもの）", "コーヒー・お茶・飲みもの"], "ph": ["料理（屋台の食べもの）", "出展者・お店の人", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/54452973-4bf6-47bf-bb47-dff54d9a6aa7.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/54452973-4bf6-47bf-bb47-dff54d9a6aa7_thumbnail.jpeg", "w": ["もつ煮", "港南名物", "ラムネ", "塩もつ煮", "まちとひとのＢ面"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D017", "at": "11-20 17:25", "u": "U15", "c": "個人・地域ブース：飲食", "place": "La capi et Le Lien", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "culture snack 2年目 美味しい焼き菓子 恋するあみゴム", "tt": ["スイーツ・焼き菓子", "雑貨・アクセサリー"], "ph": ["ブースの店構え・什器", "スイーツ・焼き菓子", "雑貨・アクセサリー"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/28ce8990-a8bd-47d2-beb2-cfabf96c4c2d.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/28ce8990-a8bd-47d2-beb2-cfabf96c4c2d_thumbnail.jpeg", "w": ["culture snack", "2年目", "美味しい焼き菓子", "恋するあみゴム"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D018", "at": "11-20 17:27", "u": "U14", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "CULTURE SNACK まちとひとのＢ面があつまる品川大文化祭 品川 KOKUYO campus", "tt": ["企業・ブランド（コクヨ・JAL・京急）"], "ph": ["休憩スペース・いす", "アート・作品・展示", "イベントのポスター・ビジュアル", "屋外の広場・中庭・天気", "会場の木・緑"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/aba444c7-c9fb-4d01-bc2d-b0cddd4690a5.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/aba444c7-c9fb-4d01-bc2d-b0cddd4690a5_thumbnail.jpeg", "w": ["CULTURE SNACK", "まちとひとのＢ面があつまる品川大文化祭", "品川", "KOKUYO", "campus"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D021", "at": "11-20 17:48", "u": "U18", "c": "社員ブース：物販・展示", "place": "DOG CAT FISH", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["親しみ", "感動", "楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "仕事以外の一面があるの素敵です みんないきいきしてました いろんなお店があって楽しい 趣味も全力で楽しんでてすごい 楽しかったです！", "tt": ["出展者・お店の人", "ブースの店構え・什器"], "ph": ["ブースの店構え・什器", "雑貨・アクセサリー", "出展者・お店の人", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/496ec28f-96ef-43b2-9ea2-f82dfc11833f.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/496ec28f-96ef-43b2-9ea2-f82dfc11833f_thumbnail.jpeg", "w": ["仕事以外の一面があるの素敵です", "みんないきいきしてました", "いろんなお店があって楽しい", "趣味も全力で楽しんでてすごい", "楽しかったです！"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（応援・称賛→コクヨ社員）"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動・B面にふれた）"]}}, {"id": "D022", "at": "11-20 18:20", "u": "U19", "c": "ステージ", "place": "オープニング特別企画（JAL×コクヨ トーク／企業トーク）", "a": ["見る・聴く"], "e": ["感動"], "t": ["その他を選択"], "why": {}, "text": "日本航空の岡本さんと コクヨの新井さんの トークを聞いた B面が、これからの日本を賑やかにする 熱い話だった", "tt": ["ステージ・演奏・トーク", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["ステージ・演奏・トーク", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/5c21a789-dc63-4e7e-8cbe-308c82e32fea.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/5c21a789-dc63-4e7e-8cbe-308c82e32fea_thumbnail.jpeg", "w": ["日本航空の岡本さんと", "コクヨの新井さんの", "トークを聞いた", "B面が、これからの日本を賑やかにする", "熱い話だった"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（応援・称賛→コクヨ社員）"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動）"]}}, {"id": "D023", "at": "11-20 18:25", "u": "U20", "c": "企業コラボブース：物販・展示", "place": "株式会社大林組／CULTURE SNACKデジタルスタンプラリー by みんまちDROP", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "（限定公開のため本文・写真は非表示）", "tt": ["スタンプ台・DROP", "にぎわい・人の流れ"], "ph": ["ブースの店構え・什器", "にぎわい・人の流れ"], "img": "", "thumb": "", "w": ["（限定公開のため本文・写真は非表示）"], "lim": true, "tp": ["手がかりなし"], "whyp": {}}, {"id": "D024", "at": "11-20 18:26", "u": "U21", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["食べる"], "e": ["楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "（限定公開のため本文・写真は非表示）", "tt": ["にぎわい・人の流れ", "お酒", "屋外の広場・中庭・天気"], "ph": ["建物・吹き抜け・外観"], "img": "", "thumb": "", "w": ["（限定公開のため本文・写真は非表示）"], "lim": true, "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D027", "at": "11-20 18:49", "u": "U25", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "（限定公開のため本文・写真は非表示）", "tt": [], "ph": ["ブースの店構え・什器", "にぎわい・人の流れ", "スタンプ台・DROP"], "img": "", "thumb": "", "w": ["（限定公開のため本文・写真は非表示）"], "lim": true, "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D028", "at": "11-20 18:51", "u": "U26", "c": "会場の空間（オフィス）", "place": "会場の空間・建物（オフィス・休憩スペースなど）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["親しみ"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "柱を囲う設計物が まるで植物のよう 先輩に声かけてもらったのに もういないんですけど お疲れさまです", "tt": ["建物・吹き抜け・外観", "アート・作品・展示"], "ph": ["アート・作品・展示", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/7b644ad7-1ea1-46fe-9319-49ff3f9144af.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/7b644ad7-1ea1-46fe-9319-49ff3f9144af_thumbnail.jpeg", "w": ["柱を囲う設計物が", "まるで植物のよう", "先輩に声かけてもらったのに", "もういないんですけど", "お疲れさまです"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D029", "at": "11-20 18:51", "u": "U25", "c": "社員ブース：飲食", "place": "星屑クラフト", "a": ["食べる"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "華金 品川 B面というのが素敵です クラフトビール 美味しい", "tt": ["お酒"], "ph": ["お酒", "建物・吹き抜け・外観", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/374e3e93-1b9d-4ab9-a7c7-2ede5abfa72d.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/374e3e93-1b9d-4ab9-a7c7-2ede5abfa72d_thumbnail.jpeg", "w": ["華金", "品川", "B面というのが素敵です", "クラフトビール", "美味しい"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D030", "at": "11-20 18:53", "u": "U27", "c": "社員ブース：物販・展示", "place": "占いの館・艶々館", "a": ["話す"], "e": ["楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "初めての客になれた! 過去は一途に 今は距離を置く 将来は家族愛 当たってた時の快感がたまらんな!", "tt": ["占い・からだ"], "ph": ["占い・からだ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/0915c11f-ee17-4bad-9bae-c23a0db6837f.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/0915c11f-ee17-4bad-9bae-c23a0db6837f_thumbnail.jpeg", "w": ["初めての客になれた!", "過去は一途に", "今は距離を置く", "将来は家族愛", "当たってた時の快感がたまらんな!"], "tp": ["② 属性横断でのつながり"], "whyp": {"② 属性横断でのつながり": ["行動「話す」", "交流の言葉"]}}, {"id": "D031", "at": "11-20 19:05", "u": "U28", "c": "社員ブース：飲食", "place": "洗熊茶坊", "a": ["食べる"], "e": ["親しみ"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "すきなもの のんでいいって 言ってくれるあなたと ここに来れてよかった ありがとう", "tt": ["コーヒー・お茶・飲みもの"], "ph": ["コーヒー・お茶・飲みもの"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/936abe4a-b5e0-4226-903c-783029603868.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/936abe4a-b5e0-4226-903c-783029603868_thumbnail.jpeg", "w": ["すきなもの", "のんでいいって", "言ってくれるあなたと", "ここに来れてよかった", "ありがとう"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D032", "at": "11-20 19:09", "u": "U29", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["親しみ", "楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "土地の記憶は人の記憶 この人がいるから この街を好きになる そんな場所が増えていくことが嬉しい 品川の大文化祭", "tt": [], "ph": ["にぎわい・人の流れ", "ブースの店構え・什器", "会場の木・緑"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/674d2e6e-7f00-46ca-a122-f3512f9511c7.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/674d2e6e-7f00-46ca-a122-f3512f9511c7_thumbnail.jpeg", "w": ["土地の記憶は人の記憶", "この人がいるから", "この街を好きになる", "そんな場所が増えていくことが嬉しい", "品川の大文化祭"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D033", "at": "11-20 19:10", "u": "U30", "c": "企業コラボブース：飲食", "place": "株式会社博展・ニューアイテイーヴェンチャー株式会社／アジアン料理ガンディジー町屋店「GANDHIJI」", "a": ["食べる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "品川で偶然発見しました 美味しい商品があると嬉しい ネパールって珍しいかも 満腹になれてハッピー 色々な出店者があると面白い", "tt": ["料理（屋台の食べもの）", "ブースの店構え・什器"], "ph": ["メニュー・値札・POP", "料理（屋台の食べもの）", "出展者・お店の人"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/134b7067-85ef-4fa4-abd5-0f40e8269113.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/134b7067-85ef-4fa4-abd5-0f40e8269113_thumbnail.jpeg", "w": ["品川で偶然発見しました", "美味しい商品があると嬉しい", "ネパールって珍しいかも", "満腹になれてハッピー", "色々な出店者があると面白い"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D034", "at": "11-20 19:11", "u": "U31", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "おとなの文化祭 アクセサリーショップ多い 出展企業たくさん きらきらしてる ジンギスカンうどん", "tt": ["雑貨・アクセサリー", "企業・ブランド（コクヨ・JAL・京急）", "料理（屋台の食べもの）"], "ph": ["イベントのポスター・ビジュアル", "案内・会場マップ・のぼり", "屋外の広場・中庭・天気"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/fa93629b-001c-4ba9-871c-d7f16b01feb8.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/fa93629b-001c-4ba9-871c-d7f16b01feb8_thumbnail.jpeg", "w": ["おとなの文化祭", "アクセサリーショップ多い", "出展企業たくさん", "きらきらしてる", "ジンギスカンうどん"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D035", "at": "11-20 19:17", "u": "U32", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["見る・聴く", "食べる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "いろんなブースがあり、 ステージではダンスも見ることができ、 お酒も飲むことができ、 ジャズも聴ける いろんな交差点！", "tt": ["ステージ・演奏・トーク", "お酒", "ブースの店構え・什器"], "ph": ["にぎわい・人の流れ", "建物・吹き抜け・外観", "ブースの店構え・什器", "屋外の広場・中庭・天気"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/37cb69f3-1087-4c5d-b506-995aba9ad3f0.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/37cb69f3-1087-4c5d-b506-995aba9ad3f0_thumbnail.jpeg", "w": ["いろんなブースがあり、", "ステージではダンスも見ることができ、", "お酒も飲むことができ、", "ジャズも聴ける", "いろんな交差点！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D036", "at": "11-20 19:31", "u": "U33", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["親しみ"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "しながわえき あるいてすぐ コクヨさん まえもきたよ またきたよ", "tt": ["企業・ブランド（コクヨ・JAL・京急）"], "ph": ["イベントのポスター・ビジュアル", "夜のあかり", "会場の木・緑", "屋外の広場・中庭・天気"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/f0db3612-4864-4f87-8daf-0966796b6888.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/f0db3612-4864-4f87-8daf-0966796b6888_thumbnail.jpeg", "w": ["しながわえき", "あるいてすぐ", "コクヨさん", "まえもきたよ", "またきたよ"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D037", "at": "11-20 19:37", "u": "U34", "c": "社員ブース：WS", "place": "日本新聞インキ株式会社／色々な紙でオリジナルメモ帳作り", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["やってみたい", "楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "コクヨさんの すべらない紙 メモ帳作れるそうで おもしろい （手触りも）", "tt": ["ワークショップ（つくる手元）", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["ワークショップ（つくる手元）", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/91480941-5e88-45e3-abad-f22484747b07.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/91480941-5e88-45e3-abad-f22484747b07_thumbnail.jpeg", "w": ["コクヨさんの", "すべらない紙", "メモ帳作れるそうで", "おもしろい", "（手触りも）"], "tp": ["① 自分らしく挑戦できる風土"], "whyp": {"① 自分らしく挑戦できる風土": ["感情「やってみたい」", "ワークショップへの興味"]}}, {"id": "D039", "at": "11-20 19:59", "u": "U36", "c": "社員ブース：飲食", "place": "SMILE BURGER", "a": ["食べる"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "同期とのりさん ハンバーガー バンズまでおいしい", "tt": ["料理（屋台の食べもの）", "出展者・お店の人"], "ph": ["料理（屋台の食べもの）", "出展者・お店の人", "ブースの店構え・什器"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/7a0f74c7-9e11-4345-be74-0e3ab0a41049.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/7a0f74c7-9e11-4345-be74-0e3ab0a41049_thumbnail.jpeg", "w": ["同期とのりさん", "ハンバーガー", "バンズまでおいしい"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D040", "at": "11-20 20:01", "u": "U37", "c": "企業コラボブース：飲食", "place": "日本航空株式会社／JAL W-PIT × ARTIFICER JAPAN", "a": ["買う"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "JAL✖️ARTIFICER お気に入りのコーヒーショップ JALとコラボの引き換えチケット イベント限定！", "tt": ["企業・ブランド（コクヨ・JAL・京急）", "コーヒー・お茶・飲みもの"], "ph": ["企業・ブランド（コクヨ・JAL・京急）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/33e2a51a-24b2-47cd-9ad9-2b1b6ca6c357.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/33e2a51a-24b2-47cd-9ad9-2b1b6ca6c357_thumbnail.jpeg", "w": ["JAL✖️ARTIFICER", "お気に入りのコーヒーショップ", "JALとコラボの引き換えチケット", "イベント限定！"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D041", "at": "11-20 20:01", "u": "U38", "c": "会場の空間（オフィス）", "place": "会場の空間・建物（オフィス・休憩スペースなど）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "ファンタスティック ビューティフル エクセレント", "tt": [], "ph": ["アート・作品・展示", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/e7981ff4-de49-4db5-9208-583d7fc0f9af.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/e7981ff4-de49-4db5-9208-583d7fc0f9af_thumbnail.jpeg", "w": ["ファンタスティック", "ビューティフル", "エクセレント"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D048", "at": "11-21 10:44", "u": "U41", "c": "社員ブース：物販・展示", "place": "勝手にアーカイ部", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "カルチャースナックの思い出を募集してます 書いてくださった方にステッカー上げます ガチャガチャもあるよ", "tt": ["ステッカー・ノベルティ", "ゲーム・遊び"], "ph": ["ブースの店構え・什器", "案内・会場マップ・のぼり"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/c82d65b0-c2d9-46a6-bce4-9f7b6c4e5782.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/c82d65b0-c2d9-46a6-bce4-9f7b6c4e5782_thumbnail.jpeg", "w": ["カルチャースナックの思い出を募集してます", "書いてくださった方にステッカー上げます", "ガチャガチャもあるよ"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D051", "at": "11-21 11:35", "u": "U43", "c": "社員ブース：物販・展示", "place": "YUFOキャッチャー", "a": ["買う"], "e": ["楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "レアなブルームーミンを発掘！！ 他にもかわいいマスコットがいっぱい 200円は安い！！ 昨日UFOキャッチャーやらなくて良かった 大きいマイクもかわゆい😍", "tt": ["キャラクター・ぬいぐるみ・ミニチュア", "ゲーム・遊び", "雑貨・アクセサリー"], "ph": ["キャラクター・ぬいぐるみ・ミニチュア", "会場の木・緑", "オフィスの内装・家具"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/88b758ef-eee9-4e81-bf80-0181f2fb3032.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/88b758ef-eee9-4e81-bf80-0181f2fb3032_thumbnail.jpeg", "w": ["レアなブルームーミンを発掘！！", "他にもかわいいマスコットがいっぱい", "200円は安い！！", "昨日UFOキャッチャーやらなくて良かった", "大きいマイクもかわゆい😍"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D052", "at": "11-21 11:37", "u": "U44", "c": "企業コラボブース：WS", "place": "日本航空株式会社／WakuWaku Driven Workshop by Japan Airlines W-PIT", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["意外", "やってみたい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "ワークショップ楽しそう コーヒー豆で消臭❓ JALがやってる", "tt": ["ワークショップ（つくる手元）", "コーヒー・お茶・飲みもの", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["ワークショップ（つくる手元）", "オフィスの内装・家具", "企業・ブランド（コクヨ・JAL・京急）", "会場の木・緑"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/4bb77718-2ada-4486-af5c-db5d1fb55421.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/4bb77718-2ada-4486-af5c-db5d1fb55421_thumbnail.jpeg", "w": ["ワークショップ楽しそう", "コーヒー豆で消臭❓", "JALがやってる"], "tp": ["① 自分らしく挑戦できる風土"], "whyp": {"① 自分らしく挑戦できる風土": ["感情「やってみたい」", "ワークショップへの興味"]}}, {"id": "D053", "at": "11-21 11:45", "u": "U45", "c": "個人・地域ブース：WS", "place": "SHIKAKU workshop／超描ける！？デッサン体験Workshop／小川千尋", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "2階でデッサンをしています モノの見方を学べます 2階ワークショップで体験できます", "tt": ["ワークショップ（つくる手元）", "アート・作品・展示"], "ph": ["ワークショップ（つくる手元）", "子ども・家族", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/57669ae0-37e3-491f-97cd-e6225dc7f787.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/57669ae0-37e3-491f-97cd-e6225dc7f787_thumbnail.jpeg", "w": ["2階でデッサンをしています", "モノの見方を学べます", "2階ワークショップで体験できます"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D055", "at": "11-21 11:55", "u": "U47", "c": "企業コラボブース：飲食", "place": "京浜急行電鉄株式会社／みうらストアby「これも京急！？」", "a": ["買う"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "三浦は美味しそぉ！ みかんジャムおすすめ だいこん買いたい", "tt": ["野菜・産地の食材"], "ph": ["ブースの店構え・什器", "出展者・お店の人", "野菜・産地の食材", "企業・ブランド（コクヨ・JAL・京急）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/3f598431-480f-4d84-9085-46c6a8a80c09.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/3f598431-480f-4d84-9085-46c6a8a80c09_thumbnail.jpeg", "w": ["三浦は美味しそぉ！", "みかんジャムおすすめ", "だいこん買いたい"], "tp": ["① 自分らしく挑戦できる風土"], "whyp": {"① 自分らしく挑戦できる風土": ["能動的な発言（だいこん買いたい）"]}}, {"id": "D056", "at": "11-21 11:56", "u": "U48", "c": "企業コラボブース：WS", "place": "京浜急行電鉄株式会社／シールを貼ってマイ京急つり革づくり", "a": ["応援する"], "e": ["応援したい", "親しみ"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "品川から三浦へ！ クライアントさんのコラボうれしい！ けいきゅんLOVE", "tt": ["企業・ブランド（コクヨ・JAL・京急）", "キャラクター・ぬいぐるみ・ミニチュア"], "ph": ["ワークショップ（つくる手元）", "企業・ブランド（コクヨ・JAL・京急）", "子ども・家族", "野菜・産地の食材", "案内・会場マップ・のぼり"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/a8de3b80-8ca3-486c-b977-b4b989f6e37f.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/a8de3b80-8ca3-486c-b977-b4b989f6e37f_thumbnail.jpeg", "w": ["品川から三浦へ！", "クライアントさんのコラボうれしい！", "けいきゅんLOVE"], "tp": ["① 自分らしく挑戦できる風土", "② 属性横断でのつながり"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（行動「応援する」・感情「応援したい」・応援・称賛→ほかの出展者・出演者）"], "② 属性横断でのつながり": ["ほかの出展者・出演者への応援・称賛"]}}, {"id": "D057", "at": "11-21 11:57", "u": "U49", "c": "個人・地域ブース：物販・展示", "place": "ハリ書房", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["その他を選択"], "why": {}, "text": "ハリネズミ  車の中に本屋さん 隣ではいすわん 晴れてよかった 偶然の出会いを", "tt": ["キャラクター・ぬいぐるみ・ミニチュア", "本・ZINE", "キッチンカー・移動店舗", "屋外の広場・中庭・天気", "ゲーム・遊び"], "ph": ["本・ZINE", "キャラクター・ぬいぐるみ・ミニチュア", "キッチンカー・移動店舗"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/0f2668fd-fdd6-4693-bc8d-99edc768a9ab.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/0f2668fd-fdd6-4693-bc8d-99edc768a9ab_thumbnail.jpeg", "w": ["ハリネズミ", "車の中に本屋さん", "隣ではいすわん", "晴れてよかった", "偶然の出会いを"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D058", "at": "11-21 12:11", "u": "U50", "c": "個人・地域ブース：物販・展示", "place": "JAM gravity", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "イラスト アート キーホルダー ライター マグカップ", "tt": ["アート・作品・展示", "雑貨・アクセサリー"], "ph": ["雑貨・アクセサリー", "ブースの店構え・什器", "アート・作品・展示"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/47538fa1-4353-41eb-af02-941bcb1a8ede.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/47538fa1-4353-41eb-af02-941bcb1a8ede_thumbnail.jpeg", "w": ["イラスト", "アート", "キーホルダー", "ライター", "マグカップ"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D059", "at": "11-21 12:17", "u": "U51", "c": "会場の空間（オフィス）", "place": "会場の空間・建物（オフィス・休憩スペースなど）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感動"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "社員がのびのびと働ける空間 感情が高ぶる その感情の波が住民に波届く 心地もいいが、刺激もある 転職したくなりました笑", "tt": ["オフィスの内装・家具"], "ph": ["屋外の広場・中庭・天気", "会場の木・緑", "にぎわい・人の流れ", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/618dd416-2897-40a1-b571-db8b13b59527.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/618dd416-2897-40a1-b571-db8b13b59527_thumbnail.jpeg", "w": ["社員がのびのびと働ける空間", "感情が高ぶる", "その感情の波が住民に波届く", "心地もいいが、刺激もある", "転職したくなりました笑"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["能動的な発言（転職したく）", "ここで働きたい"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動・ここで働きたい）"]}}, {"id": "D060", "at": "11-21 12:19", "u": "U52", "c": "企業コラボブース：物販・展示", "place": "日本航空株式会社／JAL プロテインドリンクStand", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["意外"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "JALがプロテイン！？ 社内ベンチャーの企画で実施。 一見するとつながらないが、 社員が健康に働けるようサポートすることで パフォーマンス向上", "tt": ["企業・ブランド（コクヨ・JAL・京急）", "コーヒー・お茶・飲みもの"], "ph": ["ブースの店構え・什器", "屋外の広場・中庭・天気", "建物・吹き抜け・外観", "企業・ブランド（コクヨ・JAL・京急）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/7736eb8e-707d-4f04-87bc-6bcfcc3a4ea7.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/7736eb8e-707d-4f04-87bc-6bcfcc3a4ea7_thumbnail.jpeg", "w": ["JALがプロテイン！？", "社内ベンチャーの企画で実施。", "一見するとつながらないが、", "社員が健康に働けるようサポートすることで", "パフォーマンス向上"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D063", "at": "11-21 12:29", "u": "U55", "c": "企業コラボブース：飲食", "place": "株式会社STABLES from ニュウマン高輪MIMURE／sakejump takanawa", "a": ["食べる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "パパが 大満足😃 美味しかったよ", "tt": ["子ども・家族", "料理（屋台の食べもの）"], "ph": ["ブースの店構え・什器", "出展者・お店の人", "お酒"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/fc9f0275-a7b9-4da7-9f00-6e237b2d1c37.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/fc9f0275-a7b9-4da7-9f00-6e237b2d1c37_thumbnail.jpeg", "w": ["パパが", "大満足😃", "美味しかったよ"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D064", "at": "11-21 12:32", "u": "U56", "c": "ステージ", "place": "レトロゲームアイドル村下小粒／TOKYO WAVE FM", "a": ["応援する"], "e": ["応援したい", "親しみ"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "仕事の合間に すこし 休憩 出店店員さん おつかれさま", "tt": ["休憩スペース・いす", "出展者・お店の人"], "ph": ["ステージ・演奏・トーク", "休憩スペース・いす"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/805a6ab3-6b59-4688-8e82-6c926399d891.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/805a6ab3-6b59-4688-8e82-6c926399d891_thumbnail.jpeg", "w": ["仕事の合間に", "すこし", "休憩", "出店店員さん", "おつかれさま"], "tp": ["① 自分らしく挑戦できる風土", "② 属性横断でのつながり"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（行動「応援する」・感情「応援したい」・応援・称賛→ほかの出展者・出演者）"], "② 属性横断でのつながり": ["ほかの出展者・出演者への応援・称賛"]}}, {"id": "D065", "at": "11-21 13:11", "u": "U57", "c": "個人・地域ブース：飲食", "place": "焼きドーナッツ専門店 Smiley-Smiley", "a": ["食べる"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "smily smilyさん🍩ドーナツ もちもち 美味しいです！ おやつにも お土産にも！", "tt": ["スイーツ・焼き菓子"], "ph": ["スイーツ・焼き菓子", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/c3f8c24f-00ce-4928-99a7-1bc6b15d76aa.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/c3f8c24f-00ce-4928-99a7-1bc6b15d76aa_thumbnail.jpeg", "w": ["smily smilyさん🍩ドーナツ", "もちもち", "美味しいです！", "おやつにも", "お土産にも！"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D066", "at": "11-21 13:11", "u": "U57", "c": "個人・地域ブース：物販・展示", "place": "アトリエパユル", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "チベットのビーズ チベット語のZINE アトリエパユルです！ ぜひ遊びにいらしてください！ 旅のことお話しましょう！", "tt": ["雑貨・アクセサリー", "本・ZINE", "出展者・お店の人"], "ph": ["ブースの店構え・什器", "雑貨・アクセサリー", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/f9b79033-844c-4a09-84e2-3c240171e365.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/f9b79033-844c-4a09-84e2-3c240171e365_thumbnail.jpeg", "w": ["チベットのビーズ", "チベット語のZINE", "アトリエパユルです！", "ぜひ遊びにいらしてください！", "旅のことお話しましょう！"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D067", "at": "11-21 13:27", "u": "U58", "c": "個人・地域ブース：飲食", "place": "教育居酒屋わいわいわい", "a": ["食べる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "100円もんじゃと日本酒 美味しいサンドイッチ いい天気です ヨガ ハッピー", "tt": ["料理（屋台の食べもの）", "お酒", "屋外の広場・中庭・天気", "占い・からだ"], "ph": ["お酒", "屋外の広場・中庭・天気"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/b87d89c8-35f5-465f-bfd9-9de7e6e242cf.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/b87d89c8-35f5-465f-bfd9-9de7e6e242cf_thumbnail.jpeg", "w": ["100円もんじゃと日本酒", "美味しいサンドイッチ", "いい天気です", "ヨガ", "ハッピー"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D068", "at": "11-21 13:27", "u": "U59", "c": "企業コラボブース：物販・展示", "place": "株式会社大林組／CULTURE SNACKデジタルスタンプラリー by みんまちDROP", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "楽しいスタンプラリー！ コクヨさんのオフィス 色々周って わくわく 楽しかったー！", "tt": ["スタンプ台・DROP", "オフィスの内装・家具", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["ブースの店構え・什器", "スタンプ台・DROP", "出展者・お店の人", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/fe936f60-9e68-4cc9-bb1a-647fa1166bc2.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/fe936f60-9e68-4cc9-bb1a-647fa1166bc2_thumbnail.jpeg", "w": ["楽しいスタンプラリー！", "コクヨさんのオフィス", "色々周って", "わくわく", "楽しかったー！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D069", "at": "11-21 13:27", "u": "U60", "c": "会場の空間（オフィス）", "place": "会場の空間・建物（オフィス・休憩スペースなど）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感動", "楽しい"], "t": ["その他を選択"], "why": {}, "text": "（限定公開のため本文・写真は非表示）", "tt": ["休憩スペース・いす", "オフィスの内装・家具", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["オフィスの内装・家具", "本・ZINE", "休憩スペース・いす"], "img": "", "thumb": "", "w": ["（限定公開のため本文・写真は非表示）"], "lim": true, "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["能動的な発言"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動）"]}}, {"id": "D070", "at": "11-21 13:29", "u": "U61", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "品川のカルチャースナックに来ました 今年で3回目の参加 たくさんのお店が来ていて 盛り上がってる！", "tt": ["ブースの店構え・什器", "にぎわい・人の流れ"], "ph": ["ブースの店構え・什器", "にぎわい・人の流れ", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/20578b52-7c1c-4766-aaca-e0211ea762a5.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/20578b52-7c1c-4766-aaca-e0211ea762a5_thumbnail.jpeg", "w": ["品川のカルチャースナックに来ました", "今年で3回目の参加", "たくさんのお店が来ていて", "盛り上がってる！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D071", "at": "11-21 13:31", "u": "U62", "c": "会場の空間（オフィス）", "place": "会場の空間・建物（オフィス・休憩スペースなど）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "ステキ 洗練されてる オシャレ", "tt": ["オフィスの内装・家具"], "ph": ["建物・吹き抜け・外観", "企業・ブランド（コクヨ・JAL・京急）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/a0f61aaa-e4f2-4da8-ab94-a0c22f67d3db.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/a0f61aaa-e4f2-4da8-ab94-a0c22f67d3db_thumbnail.jpeg", "w": ["ステキ", "洗練されてる", "オシャレ"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D072", "at": "11-21 13:32", "u": "U63", "c": "社員ブース：WS", "place": "きせかえドレスメーカー／クニカタミヤコ", "a": ["つくる"], "e": ["楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "好きなドールの衣装を選んで シールを貼って可愛くできて オリジナルのドレスを作れます！ ぜひ！行ってみてください！", "tt": ["ワークショップ（つくる手元）", "キャラクター・ぬいぐるみ・ミニチュア"], "ph": ["ワークショップ（つくる手元）", "キャラクター・ぬいぐるみ・ミニチュア", "ブースの店構え・什器"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/c0a79b00-cbdf-400e-b272-bc426f00ac45.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/c0a79b00-cbdf-400e-b272-bc426f00ac45_thumbnail.jpeg", "w": ["好きなドールの衣装を選んで", "シールを貼って可愛くできて", "オリジナルのドレスを作れます！", "ぜひ！行ってみてください！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D073", "at": "11-21 14:12", "u": "U64", "c": "社員ブース：物販・展示", "place": "キリエラボ", "a": ["応援する", "見る・聴く"], "e": ["応援したい", "感動"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "後輩の 有志を 見届ける 切り絵すごい 昨日くれば良かった", "tt": ["アート・作品・展示", "出展者・お店の人"], "ph": ["オフィスの内装・家具", "ブースの店構え・什器", "にぎわい・人の流れ", "キャラクター・ぬいぐるみ・ミニチュア"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/6ab6a0e8-2f3b-49bc-9fa7-df7775616632.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/6ab6a0e8-2f3b-49bc-9fa7-df7775616632_thumbnail.jpeg", "w": ["後輩の", "有志を", "見届ける", "切り絵すごい", "昨日くれば良かった"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（行動「応援する」・感情「応援したい」・応援・称賛→コクヨ社員）"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動・B面にふれた）"]}}, {"id": "D074", "at": "11-21 14:13", "u": "U65", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["応援する", "見る・聴く"], "e": ["応援したい", "親しみ"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "妻の職場へ 妻の直属の後輩のお店を覗き 1つ下の後輩のお店にも お世話になっております よろしくお願いします", "tt": ["出展者・お店の人", "子ども・家族"], "ph": ["オフィスの内装・家具", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/716ad5ab-b7f0-4822-9dc3-303913892ad4.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/716ad5ab-b7f0-4822-9dc3-303913892ad4_thumbnail.jpeg", "w": ["妻の職場へ", "妻の直属の後輩のお店を覗き", "1つ下の後輩のお店にも", "お世話になっております", "よろしくお願いします"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（行動「応援する」・感情「応援したい」・応援・称賛→コクヨ社員）"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（B面にふれた）"]}}, {"id": "D075", "at": "11-21 14:15", "u": "U66", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "B面から 広がる A面への つながり", "tt": [], "ph": ["屋外の広場・中庭・天気", "にぎわい・人の流れ", "ブースの店構え・什器", "会場の木・緑", "建物・吹き抜け・外観", "子ども・家族"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/c2f137e9-845e-41ad-82d9-3d08ef97737b.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/c2f137e9-845e-41ad-82d9-3d08ef97737b_thumbnail.jpeg", "w": ["B面から", "広がる", "A面への", "つながり"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D077", "at": "11-21 14:31", "u": "U68", "c": "ステージ", "place": "バンド演奏／SIX FLATS", "a": ["見る・聴く"], "e": ["意外", "感動"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "FLATSに住む メンバーたちのB面 こんなかっこいい演奏できるなんて！！", "tt": ["ステージ・演奏・トーク"], "ph": ["ステージ・演奏・トーク"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/2764a2df-2ca0-43fb-add4-56633e19e064.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/2764a2df-2ca0-43fb-add4-56633e19e064_thumbnail.jpeg", "w": ["FLATSに住む", "メンバーたちのB面", "こんなかっこいい演奏できるなんて！！"], "tp": ["① 自分らしく挑戦できる風土", "② 属性横断でのつながり"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（応援・称賛→ほかの出展者・出演者）"], "② 属性横断でのつながり": ["ほかの出展者・出演者への応援・称賛"]}}, {"id": "D078", "at": "11-21 14:31", "u": "U69", "c": "個人・地域ブース：飲食", "place": "Graduation Coffee", "a": ["応援する"], "e": ["応援したい", "親しみ"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "卒業おめでとうございます！🎓 私も学生時代コーヒーを淹れていました   今後も応援しています✨", "tt": ["コーヒー・お茶・飲みもの", "出展者・お店の人"], "ph": ["コーヒー・お茶・飲みもの", "出展者・お店の人", "ブースの店構え・什器", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/ae0090c2-abf1-4433-99ea-1aa795e03be7.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/ae0090c2-abf1-4433-99ea-1aa795e03be7_thumbnail.jpeg", "w": ["卒業おめでとうございます！🎓", "私も学生時代コーヒーを淹れていました", "今後も応援しています✨"], "tp": ["① 自分らしく挑戦できる風土", "② 属性横断でのつながり"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（行動「応援する」・感情「応援したい」・応援・称賛→ほかの出展者・出演者）"], "② 属性横断でのつながり": ["ほかの出展者・出演者への応援・称賛"]}}, {"id": "D079", "at": "11-21 14:31", "u": "U70", "c": "イベント全体・企画", "place": "よくばりごちそうプレート", "a": ["食べる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "よくばりプレート！ 迷いすぎて2週ぐるぐる どれも美味しくて満足✨ まだまだ他にも気になる場所がたくさん！ 楽しすぎる一日~！", "tt": ["料理（屋台の食べもの）"], "ph": ["料理（屋台の食べもの）", "コーヒー・お茶・飲みもの"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/6bfdbcf8-3a64-4894-a648-b0e929676b0b.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/6bfdbcf8-3a64-4894-a648-b0e929676b0b_thumbnail.jpeg", "w": ["よくばりプレート！", "迷いすぎて2週ぐるぐる", "どれも美味しくて満足✨", "まだまだ他にも気になる場所がたくさん！", "楽しすぎる一日~！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D080", "at": "11-21 14:40", "u": "U71", "c": "企業コラボブース：WS", "place": "京浜急行電鉄株式会社／シールを貼ってマイ京急つり革づくり", "a": ["つくる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "京急のワークショップで マイ京急つり革を作成！ キラキラ キラキラ キラキラ", "tt": ["ワークショップ（つくる手元）", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["ワークショップ（つくる手元）", "企業・ブランド（コクヨ・JAL・京急）", "イベントのポスター・ビジュアル"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/bc0feffb-a3ec-4d6e-b14b-708d7944b80e.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/bc0feffb-a3ec-4d6e-b14b-708d7944b80e_thumbnail.jpeg", "w": ["京急のワークショップで", "マイ京急つり革を作成！", "キラキラ", "キラキラ", "キラキラ"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D081", "at": "11-21 15:09", "u": "U72", "c": "個人・地域ブース：飲食", "place": "焼きドーナッツ専門店 Smiley-Smiley", "a": ["食べる", "買う"], "e": ["楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "バリエーションがたくさんで選ぶの大変！ 521の焼きドーナツやさんにて。 美味しい 選ぶ楽しさ ワクワク", "tt": ["スイーツ・焼き菓子"], "ph": ["スイーツ・焼き菓子", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/ea19751c-ee8e-489e-b756-da36c2cdc66e.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/ea19751c-ee8e-489e-b756-da36c2cdc66e_thumbnail.jpeg", "w": ["バリエーションがたくさんで選ぶの大変！", "521の焼きドーナツやさんにて。", "美味しい", "選ぶ楽しさ", "ワクワク"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D083", "at": "11-21 15:27", "u": "U73", "c": "企業コラボブース：飲食", "place": "京浜急行電鉄株式会社／みうらストアby「これも京急！？」", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "にんじんアンドだいこん カラフルなにんじん はっぱつきにんじん", "tt": ["野菜・産地の食材"], "ph": ["野菜・産地の食材", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/819c72f4-d6d4-461c-98c5-3608a0bf71f8.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/819c72f4-d6d4-461c-98c5-3608a0bf71f8_thumbnail.jpeg", "w": ["にんじんアンドだいこん", "カラフルなにんじん", "はっぱつきにんじん"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D085", "at": "11-21 15:36", "u": "U74", "c": "社員ブース：物販・展示", "place": "府中を盛り上げる濱口造園", "a": ["話す"], "e": ["意外", "楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "A面とB面の違ったおもしろさ 近所の造園屋さん 名前を入れてもらったよ！", "tt": ["雑貨・アクセサリー", "出展者・お店の人"], "ph": ["雑貨・アクセサリー", "キャラクター・ぬいぐるみ・ミニチュア"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/1419fd24-1239-4dee-a136-6d5fc897d489.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/1419fd24-1239-4dee-a136-6d5fc897d489_thumbnail.jpeg", "w": ["A面とB面の違ったおもしろさ", "近所の造園屋さん", "名前を入れてもらったよ！"], "tp": ["② 属性横断でのつながり"], "whyp": {"② 属性横断でのつながり": ["行動「話す」", "交流の言葉"]}}, {"id": "D087", "at": "11-21 15:47", "u": "U75", "c": "社員ブース：物販・展示", "place": "オクルコトバ", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感動", "親しみ"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "コクヨの人材のの幅広さ 品川愛あふ！る人々の熱量 老若男女が楽しめる空間 五感に訴える配置 日本語の美しさ", "tt": ["企業・ブランド（コクヨ・JAL・京急）", "出展者・お店の人", "にぎわい・人の流れ"], "ph": ["ブースの店構え・什器", "出展者・お店の人", "雑貨・アクセサリー"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/be2cebd4-0320-4e33-b8ee-189805e33a2c.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/be2cebd4-0320-4e33-b8ee-189805e33a2c_thumbnail.jpeg", "w": ["コクヨの人材のの幅広さ", "品川愛あふ！る人々の熱量", "老若男女が楽しめる空間", "五感に訴える配置", "日本語の美しさ"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（応援・称賛→コクヨ社員）"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動・B面にふれた）"]}}, {"id": "D088", "at": "11-21 15:47", "u": "U76", "c": "企業コラボブース：飲食", "place": "京浜急行電鉄株式会社／みうらストアby「これも京急！？」", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "京急　これも京急 みさきまぐろ切符で マグロのお店を全制覇、三浦大根も買える うらりでお買い物 いらっしゃーい", "tt": ["企業・ブランド（コクヨ・JAL・京急）", "料理（屋台の食べもの）", "野菜・産地の食材", "ブースの店構え・什器"], "ph": ["ブースの店構え・什器", "企業・ブランド（コクヨ・JAL・京急）", "にぎわい・人の流れ", "野菜・産地の食材"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/e6bf4962-adbf-486c-adb3-059fecdee120.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/e6bf4962-adbf-486c-adb3-059fecdee120_thumbnail.jpeg", "w": ["京急　これも京急", "みさきまぐろ切符で", "マグロのお店を全制覇、三浦大根も買える", "うらりでお買い物", "いらっしゃーい"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D089", "at": "11-21 16:06", "u": "U77", "c": "個人・地域ブース：WS", "place": "モダン金継ぎ・グルー継ぎワークショップ／良々〜よしよし", "a": ["つくる"], "e": ["楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "金継ぎのワークショップ めっちゃ楽しかった様子！ 楽しい体験いっぱい出来て 最高の1日だった！", "tt": ["ワークショップ（つくる手元）"], "ph": ["ワークショップ（つくる手元）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/d4154792-eb8f-4245-903b-f08a9f99e3d1.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/d4154792-eb8f-4245-903b-f08a9f99e3d1_thumbnail.jpeg", "w": ["金継ぎのワークショップ", "めっちゃ楽しかった様子！", "楽しい体験いっぱい出来て", "最高の1日だった！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D091", "at": "11-21 16:07", "u": "U78", "c": "社員ブース：WS", "place": "苔の庭ワークショップ／C-Studio+MJDチーム", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "苔庭 親子で 楽しい", "tt": ["植物・苔（売り物・つくるもの）", "子ども・家族"], "ph": ["ワークショップ（つくる手元）", "植物・苔（売り物・つくるもの）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/d7ff881b-05cd-470a-ad18-3ab02beefe01.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/d7ff881b-05cd-470a-ad18-3ab02beefe01_thumbnail.jpeg", "w": ["苔庭", "親子で", "楽しい"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D093", "at": "11-21 16:32", "u": "U79", "c": "個人・地域ブース：物販・展示", "place": "アトリエはっち", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "ミニチュアが かわいく 美味しそう アトリエはっち momo", "tt": ["キャラクター・ぬいぐるみ・ミニチュア", "雑貨・アクセサリー"], "ph": ["ブースの店構え・什器", "雑貨・アクセサリー"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/67722101-f941-4172-91a2-77a5677154bc.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/67722101-f941-4172-91a2-77a5677154bc_thumbnail.jpeg", "w": ["ミニチュアが", "かわいく", "美味しそう", "アトリエはっち", "momo"], "tp": ["手がかりなし"], "whyp": {}}], "users": [{"id": "U04", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：② 交流できた", "comp": "一人で", "posts": ["D005"]}, {"id": "U05", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D006"]}, {"id": "U07", "seg": "コクヨ社員", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D008"]}, {"id": "U08", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D009"]}, {"id": "U14", "seg": "品川区の住民", "eff": "回答：① やってみたい", "comp": "友人・恋人と", "posts": ["D016", "D018"]}, {"id": "U15", "seg": "品川区の住民", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D017"]}, {"id": "U18", "seg": "品川区の住民", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D021"]}, {"id": "U19", "seg": "来街者", "eff": "回答：その他", "comp": "一人で", "posts": ["D022"]}, {"id": "U20", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：① やってみたい", "comp": "同僚と", "posts": ["D023"]}, {"id": "U21", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：③ 会社のイメージ向上", "comp": "同僚と", "posts": ["D024"]}, {"id": "U25", "seg": "品川ワーカー", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D027", "D029"]}, {"id": "U26", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：③ 会社のイメージ向上", "comp": "一人で", "posts": ["D028"]}, {"id": "U27", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D030"]}, {"id": "U28", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：③ 会社のイメージ向上", "comp": "友人・恋人と", "posts": ["D031"]}, {"id": "U29", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：② 交流できた", "comp": "同僚と", "posts": ["D032"]}, {"id": "U30", "seg": "品川区の住民", "eff": "回答：② 交流できた", "comp": "同僚と", "posts": ["D033"]}, {"id": "U31", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "同僚と", "posts": ["D034"]}, {"id": "U32", "seg": "品川ワーカー", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D035"]}, {"id": "U33", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：② 交流できた", "comp": "一人で", "posts": ["D036"]}, {"id": "U34", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "同僚と", "posts": ["D037"]}, {"id": "U36", "seg": "コクヨ社員", "eff": "回答：① やってみたい", "comp": "同僚と", "posts": ["D039"]}, {"id": "U37", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D040"]}, {"id": "U38", "seg": "コクヨ社員", "eff": "回答：② 交流できた", "comp": "同僚と", "posts": ["D041"]}, {"id": "U41", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D048"]}, {"id": "U43", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D051"]}, {"id": "U44", "seg": "品川ワーカー", "eff": "回答：③ 会社のイメージ向上", "comp": "一人で", "posts": ["D052"]}, {"id": "U45", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "一人で", "posts": ["D053"]}, {"id": "U47", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "同僚と", "posts": ["D055"]}, {"id": "U48", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "クライアントさん", "posts": ["D056"]}, {"id": "U49", "seg": "来街者", "eff": "回答：その他", "comp": "一人で", "posts": ["D057"]}, {"id": "U50", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "家族と", "posts": ["D058"]}, {"id": "U51", "seg": "品川区の住民", "eff": "回答：① やってみたい", "comp": "同僚と", "posts": ["D059"]}, {"id": "U52", "seg": "品川区の住民", "eff": "回答：① やってみたい", "comp": "家族と", "posts": ["D060"]}, {"id": "U55", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D063"]}, {"id": "U56", "seg": "コクヨ社員", "eff": "回答：② 交流できた", "comp": "一人で", "posts": ["D064"]}, {"id": "U57", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D065", "D066"]}, {"id": "U58", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D067"]}, {"id": "U59", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "友人・恋人と", "posts": ["D068"]}, {"id": "U60", "seg": "品川ワーカー", "eff": "回答：その他", "comp": "友人・恋人と", "posts": ["D069"]}, {"id": "U61", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D070"]}, {"id": "U62", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D071"]}, {"id": "U63", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D072"]}, {"id": "U64", "seg": "コクヨ社員", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D073"]}, {"id": "U65", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D074"]}, {"id": "U66", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D075"]}, {"id": "U68", "seg": "コクヨ社員", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D077"]}, {"id": "U69", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D078"]}, {"id": "U70", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D079"]}, {"id": "U71", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D080"]}, {"id": "U72", "seg": "品川ワーカー", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D081"]}, {"id": "U73", "seg": "コクヨ社員", "eff": "回答：① やってみたい", "comp": "家族と", "posts": ["D083"]}, {"id": "U74", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "家族と", "posts": ["D085"]}, {"id": "U75", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D087"]}, {"id": "U76", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D088"]}, {"id": "U77", "seg": "コクヨ社員", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D089"]}, {"id": "U78", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D091"]}, {"id": "U79", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D093"]}], "corp": {"groups": {"企業ブース": ["D033", "D040", "D052", "D055", "D056", "D060", "D063", "D080", "D083", "D088"], "社員ブース": ["D008", "D009", "D021", "D029", "D030", "D031", "D037", "D039", "D048", "D051", "D072", "D073", "D085", "D087", "D091"], "個人・地域ブース": ["D017", "D053", "D057", "D058", "D065", "D066", "D067", "D078", "D081", "D089", "D093"]}, "p3": 0.345}}, "ex": {"posts": [{"id": "D006", "at": "11-20 16:42", "u": "U03", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "わくわく！ 大盛況！！ 美味しそうなものたくさん スタンプラリーたのしい！！", "tt": ["にぎわい・人の流れ", "料理（屋台の食べもの）", "スタンプ台・DROP"], "ph": ["ブースの店構え・什器", "にぎわい・人の流れ", "会場の木・緑", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/fdb14868-c4a8-4a79-ac8d-9c3e3bf5496e.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/fdb14868-c4a8-4a79-ac8d-9c3e3bf5496e_thumbnail.jpeg", "w": ["わくわく！", "大盛況！！", "美味しそうなものたくさん", "スタンプラリーたのしい！！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D008", "at": "11-20 16:53", "u": "U05", "c": "社員ブース：物販・展示", "place": "ねこだもん", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "猫大好き！ かわいいお店やってます。 みんな集まれ 癒されよう 明日も元気に過ごせるように", "tt": ["キャラクター・ぬいぐるみ・ミニチュア", "ブースの店構え・什器"], "ph": ["ブースの店構え・什器", "雑貨・アクセサリー"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/ae30c54b-3ff8-4085-8890-e662eeae48e6.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/ae30c54b-3ff8-4085-8890-e662eeae48e6_thumbnail.jpeg", "w": ["猫大好き！", "かわいいお店やってます。", "みんな集まれ", "癒されよう", "明日も元気に過ごせるように"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D009", "at": "11-20 16:53", "u": "U06", "c": "社員ブース：物販・展示", "place": "ねこだもん", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "コクヨイベントで かわいいジジを 発見🐈‍⬛ 「ねこだもん」のお店 寄ると楽しい〜", "tt": ["キャラクター・ぬいぐるみ・ミニチュア", "ブースの店構え・什器"], "ph": ["キャラクター・ぬいぐるみ・ミニチュア", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/9fd0662d-6106-45f3-9708-a134877b52c1.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/9fd0662d-6106-45f3-9708-a134877b52c1_thumbnail.jpeg", "w": ["コクヨイベントで", "かわいいジジを", "発見🐈‍⬛", "「ねこだもん」のお店", "寄ると楽しい〜"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D016", "at": "11-20 17:24", "u": "U12", "c": "企業コラボブース：飲食", "place": "港南振興会／港南牛塩もつ煮込みとワインの店", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "もつ煮 港南名物 ラムネ 塩もつ煮 まちとひとのＢ面", "tt": ["料理（屋台の食べもの）", "コーヒー・お茶・飲みもの"], "ph": ["料理（屋台の食べもの）", "出展者・お店の人", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/54452973-4bf6-47bf-bb47-dff54d9a6aa7.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/54452973-4bf6-47bf-bb47-dff54d9a6aa7_thumbnail.jpeg", "w": ["もつ煮", "港南名物", "ラムネ", "塩もつ煮", "まちとひとのＢ面"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D017", "at": "11-20 17:25", "u": "U13", "c": "個人・地域ブース：飲食", "place": "La capi et Le Lien", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "culture snack 2年目 美味しい焼き菓子 恋するあみゴム", "tt": ["スイーツ・焼き菓子", "雑貨・アクセサリー"], "ph": ["ブースの店構え・什器", "スイーツ・焼き菓子", "雑貨・アクセサリー"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/28ce8990-a8bd-47d2-beb2-cfabf96c4c2d.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/28ce8990-a8bd-47d2-beb2-cfabf96c4c2d_thumbnail.jpeg", "w": ["culture snack", "2年目", "美味しい焼き菓子", "恋するあみゴム"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D018", "at": "11-20 17:27", "u": "U12", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "CULTURE SNACK まちとひとのＢ面があつまる品川大文化祭 品川 KOKUYO campus", "tt": ["企業・ブランド（コクヨ・JAL・京急）"], "ph": ["休憩スペース・いす", "アート・作品・展示", "イベントのポスター・ビジュアル", "屋外の広場・中庭・天気", "会場の木・緑"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/aba444c7-c9fb-4d01-bc2d-b0cddd4690a5.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/aba444c7-c9fb-4d01-bc2d-b0cddd4690a5_thumbnail.jpeg", "w": ["CULTURE SNACK", "まちとひとのＢ面があつまる品川大文化祭", "品川", "KOKUYO", "campus"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D021", "at": "11-20 17:48", "u": "U16", "c": "社員ブース：物販・展示", "place": "DOG CAT FISH", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["親しみ", "感動", "楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "仕事以外の一面があるの素敵です みんないきいきしてました いろんなお店があって楽しい 趣味も全力で楽しんでてすごい 楽しかったです！", "tt": ["出展者・お店の人", "ブースの店構え・什器"], "ph": ["ブースの店構え・什器", "雑貨・アクセサリー", "出展者・お店の人", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/496ec28f-96ef-43b2-9ea2-f82dfc11833f.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/496ec28f-96ef-43b2-9ea2-f82dfc11833f_thumbnail.jpeg", "w": ["仕事以外の一面があるの素敵です", "みんないきいきしてました", "いろんなお店があって楽しい", "趣味も全力で楽しんでてすごい", "楽しかったです！"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（応援・称賛→コクヨ社員）"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動・B面にふれた）"]}}, {"id": "D022", "at": "11-20 18:20", "u": "U17", "c": "ステージ", "place": "オープニング特別企画（JAL×コクヨ トーク／企業トーク）", "a": ["見る・聴く"], "e": ["感動"], "t": ["その他を選択"], "why": {}, "text": "日本航空の岡本さんと コクヨの新井さんの トークを聞いた B面が、これからの日本を賑やかにする 熱い話だった", "tt": ["ステージ・演奏・トーク", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["ステージ・演奏・トーク", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/5c21a789-dc63-4e7e-8cbe-308c82e32fea.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/5c21a789-dc63-4e7e-8cbe-308c82e32fea_thumbnail.jpeg", "w": ["日本航空の岡本さんと", "コクヨの新井さんの", "トークを聞いた", "B面が、これからの日本を賑やかにする", "熱い話だった"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（応援・称賛→コクヨ社員）"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動）"]}}, {"id": "D023", "at": "11-20 18:25", "u": "U18", "c": "企業コラボブース：物販・展示", "place": "株式会社大林組／CULTURE SNACKデジタルスタンプラリー by みんまちDROP", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "（限定公開のため本文・写真は非表示）", "tt": ["スタンプ台・DROP", "にぎわい・人の流れ"], "ph": ["ブースの店構え・什器", "にぎわい・人の流れ"], "img": "", "thumb": "", "w": ["（限定公開のため本文・写真は非表示）"], "lim": true, "tp": ["手がかりなし"], "whyp": {}}, {"id": "D024", "at": "11-20 18:26", "u": "U19", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["食べる"], "e": ["楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "（限定公開のため本文・写真は非表示）", "tt": ["にぎわい・人の流れ", "お酒", "屋外の広場・中庭・天気"], "ph": ["建物・吹き抜け・外観"], "img": "", "thumb": "", "w": ["（限定公開のため本文・写真は非表示）"], "lim": true, "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D027", "at": "11-20 18:49", "u": "U23", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "（限定公開のため本文・写真は非表示）", "tt": [], "ph": ["ブースの店構え・什器", "にぎわい・人の流れ", "スタンプ台・DROP"], "img": "", "thumb": "", "w": ["（限定公開のため本文・写真は非表示）"], "lim": true, "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D028", "at": "11-20 18:51", "u": "U24", "c": "会場の空間（オフィス）", "place": "会場の空間・建物（オフィス・休憩スペースなど）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["親しみ"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "柱を囲う設計物が まるで植物のよう 先輩に声かけてもらったのに もういないんですけど お疲れさまです", "tt": ["建物・吹き抜け・外観", "アート・作品・展示"], "ph": ["アート・作品・展示", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/7b644ad7-1ea1-46fe-9319-49ff3f9144af.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/7b644ad7-1ea1-46fe-9319-49ff3f9144af_thumbnail.jpeg", "w": ["柱を囲う設計物が", "まるで植物のよう", "先輩に声かけてもらったのに", "もういないんですけど", "お疲れさまです"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D029", "at": "11-20 18:51", "u": "U23", "c": "社員ブース：飲食", "place": "星屑クラフト", "a": ["食べる"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "華金 品川 B面というのが素敵です クラフトビール 美味しい", "tt": ["お酒"], "ph": ["お酒", "建物・吹き抜け・外観", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/374e3e93-1b9d-4ab9-a7c7-2ede5abfa72d.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/374e3e93-1b9d-4ab9-a7c7-2ede5abfa72d_thumbnail.jpeg", "w": ["華金", "品川", "B面というのが素敵です", "クラフトビール", "美味しい"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D030", "at": "11-20 18:53", "u": "U25", "c": "社員ブース：物販・展示", "place": "占いの館・艶々館", "a": ["話す"], "e": ["楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "初めての客になれた! 過去は一途に 今は距離を置く 将来は家族愛 当たってた時の快感がたまらんな!", "tt": ["占い・からだ"], "ph": ["占い・からだ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/0915c11f-ee17-4bad-9bae-c23a0db6837f.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/0915c11f-ee17-4bad-9bae-c23a0db6837f_thumbnail.jpeg", "w": ["初めての客になれた!", "過去は一途に", "今は距離を置く", "将来は家族愛", "当たってた時の快感がたまらんな!"], "tp": ["② 属性横断でのつながり"], "whyp": {"② 属性横断でのつながり": ["行動「話す」", "交流の言葉"]}}, {"id": "D031", "at": "11-20 19:05", "u": "U26", "c": "社員ブース：飲食", "place": "洗熊茶坊", "a": ["食べる"], "e": ["親しみ"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "すきなもの のんでいいって 言ってくれるあなたと ここに来れてよかった ありがとう", "tt": ["コーヒー・お茶・飲みもの"], "ph": ["コーヒー・お茶・飲みもの"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/936abe4a-b5e0-4226-903c-783029603868.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/936abe4a-b5e0-4226-903c-783029603868_thumbnail.jpeg", "w": ["すきなもの", "のんでいいって", "言ってくれるあなたと", "ここに来れてよかった", "ありがとう"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D033", "at": "11-20 19:10", "u": "U27", "c": "企業コラボブース：飲食", "place": "株式会社博展・ニューアイテイーヴェンチャー株式会社／アジアン料理ガンディジー町屋店「GANDHIJI」", "a": ["食べる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "品川で偶然発見しました 美味しい商品があると嬉しい ネパールって珍しいかも 満腹になれてハッピー 色々な出店者があると面白い", "tt": ["料理（屋台の食べもの）", "ブースの店構え・什器"], "ph": ["メニュー・値札・POP", "料理（屋台の食べもの）", "出展者・お店の人"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/134b7067-85ef-4fa4-abd5-0f40e8269113.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/134b7067-85ef-4fa4-abd5-0f40e8269113_thumbnail.jpeg", "w": ["品川で偶然発見しました", "美味しい商品があると嬉しい", "ネパールって珍しいかも", "満腹になれてハッピー", "色々な出店者があると面白い"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D034", "at": "11-20 19:11", "u": "U28", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "おとなの文化祭 アクセサリーショップ多い 出展企業たくさん きらきらしてる ジンギスカンうどん", "tt": ["雑貨・アクセサリー", "企業・ブランド（コクヨ・JAL・京急）", "料理（屋台の食べもの）"], "ph": ["イベントのポスター・ビジュアル", "案内・会場マップ・のぼり", "屋外の広場・中庭・天気"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/fa93629b-001c-4ba9-871c-d7f16b01feb8.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/fa93629b-001c-4ba9-871c-d7f16b01feb8_thumbnail.jpeg", "w": ["おとなの文化祭", "アクセサリーショップ多い", "出展企業たくさん", "きらきらしてる", "ジンギスカンうどん"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D035", "at": "11-20 19:17", "u": "U29", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["見る・聴く", "食べる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "いろんなブースがあり、 ステージではダンスも見ることができ、 お酒も飲むことができ、 ジャズも聴ける いろんな交差点！", "tt": ["ステージ・演奏・トーク", "お酒", "ブースの店構え・什器"], "ph": ["にぎわい・人の流れ", "建物・吹き抜け・外観", "ブースの店構え・什器", "屋外の広場・中庭・天気"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/37cb69f3-1087-4c5d-b506-995aba9ad3f0.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/37cb69f3-1087-4c5d-b506-995aba9ad3f0_thumbnail.jpeg", "w": ["いろんなブースがあり、", "ステージではダンスも見ることができ、", "お酒も飲むことができ、", "ジャズも聴ける", "いろんな交差点！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D036", "at": "11-20 19:31", "u": "U30", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["親しみ"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "しながわえき あるいてすぐ コクヨさん まえもきたよ またきたよ", "tt": ["企業・ブランド（コクヨ・JAL・京急）"], "ph": ["イベントのポスター・ビジュアル", "夜のあかり", "会場の木・緑", "屋外の広場・中庭・天気"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/f0db3612-4864-4f87-8daf-0966796b6888.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/f0db3612-4864-4f87-8daf-0966796b6888_thumbnail.jpeg", "w": ["しながわえき", "あるいてすぐ", "コクヨさん", "まえもきたよ", "またきたよ"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D037", "at": "11-20 19:37", "u": "U31", "c": "社員ブース：WS", "place": "日本新聞インキ株式会社／色々な紙でオリジナルメモ帳作り", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["やってみたい", "楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "コクヨさんの すべらない紙 メモ帳作れるそうで おもしろい （手触りも）", "tt": ["ワークショップ（つくる手元）", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["ワークショップ（つくる手元）", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/91480941-5e88-45e3-abad-f22484747b07.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/91480941-5e88-45e3-abad-f22484747b07_thumbnail.jpeg", "w": ["コクヨさんの", "すべらない紙", "メモ帳作れるそうで", "おもしろい", "（手触りも）"], "tp": ["① 自分らしく挑戦できる風土"], "whyp": {"① 自分らしく挑戦できる風土": ["感情「やってみたい」", "ワークショップへの興味"]}}, {"id": "D039", "at": "11-20 19:59", "u": "U33", "c": "社員ブース：飲食", "place": "SMILE BURGER", "a": ["食べる"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "同期とのりさん ハンバーガー バンズまでおいしい", "tt": ["料理（屋台の食べもの）", "出展者・お店の人"], "ph": ["料理（屋台の食べもの）", "出展者・お店の人", "ブースの店構え・什器"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/7a0f74c7-9e11-4345-be74-0e3ab0a41049.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/7a0f74c7-9e11-4345-be74-0e3ab0a41049_thumbnail.jpeg", "w": ["同期とのりさん", "ハンバーガー", "バンズまでおいしい"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D040", "at": "11-20 20:01", "u": "U34", "c": "企業コラボブース：飲食", "place": "日本航空株式会社／JAL W-PIT × ARTIFICER JAPAN", "a": ["買う"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "JAL✖️ARTIFICER お気に入りのコーヒーショップ JALとコラボの引き換えチケット イベント限定！", "tt": ["企業・ブランド（コクヨ・JAL・京急）", "コーヒー・お茶・飲みもの"], "ph": ["企業・ブランド（コクヨ・JAL・京急）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/33e2a51a-24b2-47cd-9ad9-2b1b6ca6c357.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/33e2a51a-24b2-47cd-9ad9-2b1b6ca6c357_thumbnail.jpeg", "w": ["JAL✖️ARTIFICER", "お気に入りのコーヒーショップ", "JALとコラボの引き換えチケット", "イベント限定！"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D041", "at": "11-20 20:01", "u": "U35", "c": "会場の空間（オフィス）", "place": "会場の空間・建物（オフィス・休憩スペースなど）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "ファンタスティック ビューティフル エクセレント", "tt": [], "ph": ["アート・作品・展示", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/e7981ff4-de49-4db5-9208-583d7fc0f9af.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/e7981ff4-de49-4db5-9208-583d7fc0f9af_thumbnail.jpeg", "w": ["ファンタスティック", "ビューティフル", "エクセレント"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D048", "at": "11-21 10:44", "u": "U38", "c": "社員ブース：物販・展示", "place": "勝手にアーカイ部", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "カルチャースナックの思い出を募集してます 書いてくださった方にステッカー上げます ガチャガチャもあるよ", "tt": ["ステッカー・ノベルティ", "ゲーム・遊び"], "ph": ["ブースの店構え・什器", "案内・会場マップ・のぼり"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/c82d65b0-c2d9-46a6-bce4-9f7b6c4e5782.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/c82d65b0-c2d9-46a6-bce4-9f7b6c4e5782_thumbnail.jpeg", "w": ["カルチャースナックの思い出を募集してます", "書いてくださった方にステッカー上げます", "ガチャガチャもあるよ"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D051", "at": "11-21 11:35", "u": "U40", "c": "社員ブース：物販・展示", "place": "YUFOキャッチャー", "a": ["買う"], "e": ["楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "レアなブルームーミンを発掘！！ 他にもかわいいマスコットがいっぱい 200円は安い！！ 昨日UFOキャッチャーやらなくて良かった 大きいマイクもかわゆい😍", "tt": ["キャラクター・ぬいぐるみ・ミニチュア", "ゲーム・遊び", "雑貨・アクセサリー"], "ph": ["キャラクター・ぬいぐるみ・ミニチュア", "会場の木・緑", "オフィスの内装・家具"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/88b758ef-eee9-4e81-bf80-0181f2fb3032.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/88b758ef-eee9-4e81-bf80-0181f2fb3032_thumbnail.jpeg", "w": ["レアなブルームーミンを発掘！！", "他にもかわいいマスコットがいっぱい", "200円は安い！！", "昨日UFOキャッチャーやらなくて良かった", "大きいマイクもかわゆい😍"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D052", "at": "11-21 11:37", "u": "U41", "c": "企業コラボブース：WS", "place": "日本航空株式会社／WakuWaku Driven Workshop by Japan Airlines W-PIT", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["意外", "やってみたい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "ワークショップ楽しそう コーヒー豆で消臭❓ JALがやってる", "tt": ["ワークショップ（つくる手元）", "コーヒー・お茶・飲みもの", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["ワークショップ（つくる手元）", "オフィスの内装・家具", "企業・ブランド（コクヨ・JAL・京急）", "会場の木・緑"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/4bb77718-2ada-4486-af5c-db5d1fb55421.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/4bb77718-2ada-4486-af5c-db5d1fb55421_thumbnail.jpeg", "w": ["ワークショップ楽しそう", "コーヒー豆で消臭❓", "JALがやってる"], "tp": ["① 自分らしく挑戦できる風土"], "whyp": {"① 自分らしく挑戦できる風土": ["感情「やってみたい」", "ワークショップへの興味"]}}, {"id": "D053", "at": "11-21 11:45", "u": "U42", "c": "個人・地域ブース：WS", "place": "SHIKAKU workshop／超描ける！？デッサン体験Workshop／小川千尋", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "2階でデッサンをしています モノの見方を学べます 2階ワークショップで体験できます", "tt": ["ワークショップ（つくる手元）", "アート・作品・展示"], "ph": ["ワークショップ（つくる手元）", "子ども・家族", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/57669ae0-37e3-491f-97cd-e6225dc7f787.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/57669ae0-37e3-491f-97cd-e6225dc7f787_thumbnail.jpeg", "w": ["2階でデッサンをしています", "モノの見方を学べます", "2階ワークショップで体験できます"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D055", "at": "11-21 11:55", "u": "U44", "c": "企業コラボブース：飲食", "place": "京浜急行電鉄株式会社／みうらストアby「これも京急！？」", "a": ["買う"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "三浦は美味しそぉ！ みかんジャムおすすめ だいこん買いたい", "tt": ["野菜・産地の食材"], "ph": ["ブースの店構え・什器", "出展者・お店の人", "野菜・産地の食材", "企業・ブランド（コクヨ・JAL・京急）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/3f598431-480f-4d84-9085-46c6a8a80c09.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/3f598431-480f-4d84-9085-46c6a8a80c09_thumbnail.jpeg", "w": ["三浦は美味しそぉ！", "みかんジャムおすすめ", "だいこん買いたい"], "tp": ["① 自分らしく挑戦できる風土"], "whyp": {"① 自分らしく挑戦できる風土": ["能動的な発言（だいこん買いたい）"]}}, {"id": "D056", "at": "11-21 11:56", "u": "U45", "c": "企業コラボブース：WS", "place": "京浜急行電鉄株式会社／シールを貼ってマイ京急つり革づくり", "a": ["応援する"], "e": ["応援したい", "親しみ"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "品川から三浦へ！ クライアントさんのコラボうれしい！ けいきゅんLOVE", "tt": ["企業・ブランド（コクヨ・JAL・京急）", "キャラクター・ぬいぐるみ・ミニチュア"], "ph": ["ワークショップ（つくる手元）", "企業・ブランド（コクヨ・JAL・京急）", "子ども・家族", "野菜・産地の食材", "案内・会場マップ・のぼり"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/a8de3b80-8ca3-486c-b977-b4b989f6e37f.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/a8de3b80-8ca3-486c-b977-b4b989f6e37f_thumbnail.jpeg", "w": ["品川から三浦へ！", "クライアントさんのコラボうれしい！", "けいきゅんLOVE"], "tp": ["① 自分らしく挑戦できる風土", "② 属性横断でのつながり"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（行動「応援する」・感情「応援したい」・応援・称賛→ほかの出展者・出演者）"], "② 属性横断でのつながり": ["ほかの出展者・出演者への応援・称賛"]}}, {"id": "D057", "at": "11-21 11:57", "u": "U46", "c": "個人・地域ブース：物販・展示", "place": "ハリ書房", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["その他を選択"], "why": {}, "text": "ハリネズミ  車の中に本屋さん 隣ではいすわん 晴れてよかった 偶然の出会いを", "tt": ["キャラクター・ぬいぐるみ・ミニチュア", "本・ZINE", "キッチンカー・移動店舗", "屋外の広場・中庭・天気", "ゲーム・遊び"], "ph": ["本・ZINE", "キャラクター・ぬいぐるみ・ミニチュア", "キッチンカー・移動店舗"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/0f2668fd-fdd6-4693-bc8d-99edc768a9ab.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/0f2668fd-fdd6-4693-bc8d-99edc768a9ab_thumbnail.jpeg", "w": ["ハリネズミ", "車の中に本屋さん", "隣ではいすわん", "晴れてよかった", "偶然の出会いを"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D058", "at": "11-21 12:11", "u": "U47", "c": "個人・地域ブース：物販・展示", "place": "JAM gravity", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "イラスト アート キーホルダー ライター マグカップ", "tt": ["アート・作品・展示", "雑貨・アクセサリー"], "ph": ["雑貨・アクセサリー", "ブースの店構え・什器", "アート・作品・展示"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/47538fa1-4353-41eb-af02-941bcb1a8ede.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/47538fa1-4353-41eb-af02-941bcb1a8ede_thumbnail.jpeg", "w": ["イラスト", "アート", "キーホルダー", "ライター", "マグカップ"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D059", "at": "11-21 12:17", "u": "U48", "c": "会場の空間（オフィス）", "place": "会場の空間・建物（オフィス・休憩スペースなど）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感動"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "社員がのびのびと働ける空間 感情が高ぶる その感情の波が住民に波届く 心地もいいが、刺激もある 転職したくなりました笑", "tt": ["オフィスの内装・家具"], "ph": ["屋外の広場・中庭・天気", "会場の木・緑", "にぎわい・人の流れ", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/618dd416-2897-40a1-b571-db8b13b59527.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/618dd416-2897-40a1-b571-db8b13b59527_thumbnail.jpeg", "w": ["社員がのびのびと働ける空間", "感情が高ぶる", "その感情の波が住民に波届く", "心地もいいが、刺激もある", "転職したくなりました笑"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["能動的な発言（転職したく）", "ここで働きたい"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動・ここで働きたい）"]}}, {"id": "D060", "at": "11-21 12:19", "u": "U49", "c": "企業コラボブース：物販・展示", "place": "日本航空株式会社／JAL プロテインドリンクStand", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["意外"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "JALがプロテイン！？ 社内ベンチャーの企画で実施。 一見するとつながらないが、 社員が健康に働けるようサポートすることで パフォーマンス向上", "tt": ["企業・ブランド（コクヨ・JAL・京急）", "コーヒー・お茶・飲みもの"], "ph": ["ブースの店構え・什器", "屋外の広場・中庭・天気", "建物・吹き抜け・外観", "企業・ブランド（コクヨ・JAL・京急）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/7736eb8e-707d-4f04-87bc-6bcfcc3a4ea7.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/7736eb8e-707d-4f04-87bc-6bcfcc3a4ea7_thumbnail.jpeg", "w": ["JALがプロテイン！？", "社内ベンチャーの企画で実施。", "一見するとつながらないが、", "社員が健康に働けるようサポートすることで", "パフォーマンス向上"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D063", "at": "11-21 12:29", "u": "U52", "c": "企業コラボブース：飲食", "place": "株式会社STABLES from ニュウマン高輪MIMURE／sakejump takanawa", "a": ["食べる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "パパが 大満足😃 美味しかったよ", "tt": ["子ども・家族", "料理（屋台の食べもの）"], "ph": ["ブースの店構え・什器", "出展者・お店の人", "お酒"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/fc9f0275-a7b9-4da7-9f00-6e237b2d1c37.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/fc9f0275-a7b9-4da7-9f00-6e237b2d1c37_thumbnail.jpeg", "w": ["パパが", "大満足😃", "美味しかったよ"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D064", "at": "11-21 12:32", "u": "U53", "c": "ステージ", "place": "レトロゲームアイドル村下小粒／TOKYO WAVE FM", "a": ["応援する"], "e": ["応援したい", "親しみ"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "仕事の合間に すこし 休憩 出店店員さん おつかれさま", "tt": ["休憩スペース・いす", "出展者・お店の人"], "ph": ["ステージ・演奏・トーク", "休憩スペース・いす"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/805a6ab3-6b59-4688-8e82-6c926399d891.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/805a6ab3-6b59-4688-8e82-6c926399d891_thumbnail.jpeg", "w": ["仕事の合間に", "すこし", "休憩", "出店店員さん", "おつかれさま"], "tp": ["① 自分らしく挑戦できる風土", "② 属性横断でのつながり"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（行動「応援する」・感情「応援したい」・応援・称賛→ほかの出展者・出演者）"], "② 属性横断でのつながり": ["ほかの出展者・出演者への応援・称賛"]}}, {"id": "D065", "at": "11-21 13:11", "u": "U54", "c": "個人・地域ブース：飲食", "place": "焼きドーナッツ専門店 Smiley-Smiley", "a": ["食べる"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "smily smilyさん🍩ドーナツ もちもち 美味しいです！ おやつにも お土産にも！", "tt": ["スイーツ・焼き菓子"], "ph": ["スイーツ・焼き菓子", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/c3f8c24f-00ce-4928-99a7-1bc6b15d76aa.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/c3f8c24f-00ce-4928-99a7-1bc6b15d76aa_thumbnail.jpeg", "w": ["smily smilyさん🍩ドーナツ", "もちもち", "美味しいです！", "おやつにも", "お土産にも！"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D066", "at": "11-21 13:11", "u": "U54", "c": "個人・地域ブース：物販・展示", "place": "アトリエパユル", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "チベットのビーズ チベット語のZINE アトリエパユルです！ ぜひ遊びにいらしてください！ 旅のことお話しましょう！", "tt": ["雑貨・アクセサリー", "本・ZINE", "出展者・お店の人"], "ph": ["ブースの店構え・什器", "雑貨・アクセサリー", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/f9b79033-844c-4a09-84e2-3c240171e365.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/f9b79033-844c-4a09-84e2-3c240171e365_thumbnail.jpeg", "w": ["チベットのビーズ", "チベット語のZINE", "アトリエパユルです！", "ぜひ遊びにいらしてください！", "旅のことお話しましょう！"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D067", "at": "11-21 13:27", "u": "U55", "c": "個人・地域ブース：飲食", "place": "教育居酒屋わいわいわい", "a": ["食べる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "100円もんじゃと日本酒 美味しいサンドイッチ いい天気です ヨガ ハッピー", "tt": ["料理（屋台の食べもの）", "お酒", "屋外の広場・中庭・天気", "占い・からだ"], "ph": ["お酒", "屋外の広場・中庭・天気"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/b87d89c8-35f5-465f-bfd9-9de7e6e242cf.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/b87d89c8-35f5-465f-bfd9-9de7e6e242cf_thumbnail.jpeg", "w": ["100円もんじゃと日本酒", "美味しいサンドイッチ", "いい天気です", "ヨガ", "ハッピー"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D068", "at": "11-21 13:27", "u": "U56", "c": "企業コラボブース：物販・展示", "place": "株式会社大林組／CULTURE SNACKデジタルスタンプラリー by みんまちDROP", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "楽しいスタンプラリー！ コクヨさんのオフィス 色々周って わくわく 楽しかったー！", "tt": ["スタンプ台・DROP", "オフィスの内装・家具", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["ブースの店構え・什器", "スタンプ台・DROP", "出展者・お店の人", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/fe936f60-9e68-4cc9-bb1a-647fa1166bc2.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/fe936f60-9e68-4cc9-bb1a-647fa1166bc2_thumbnail.jpeg", "w": ["楽しいスタンプラリー！", "コクヨさんのオフィス", "色々周って", "わくわく", "楽しかったー！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D069", "at": "11-21 13:27", "u": "U57", "c": "会場の空間（オフィス）", "place": "会場の空間・建物（オフィス・休憩スペースなど）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感動", "楽しい"], "t": ["その他を選択"], "why": {}, "text": "（限定公開のため本文・写真は非表示）", "tt": ["休憩スペース・いす", "オフィスの内装・家具", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["オフィスの内装・家具", "本・ZINE", "休憩スペース・いす"], "img": "", "thumb": "", "w": ["（限定公開のため本文・写真は非表示）"], "lim": true, "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["能動的な発言"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動）"]}}, {"id": "D070", "at": "11-21 13:29", "u": "U58", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "品川のカルチャースナックに来ました 今年で3回目の参加 たくさんのお店が来ていて 盛り上がってる！", "tt": ["ブースの店構え・什器", "にぎわい・人の流れ"], "ph": ["ブースの店構え・什器", "にぎわい・人の流れ", "建物・吹き抜け・外観"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/20578b52-7c1c-4766-aaca-e0211ea762a5.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/20578b52-7c1c-4766-aaca-e0211ea762a5_thumbnail.jpeg", "w": ["品川のカルチャースナックに来ました", "今年で3回目の参加", "たくさんのお店が来ていて", "盛り上がってる！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D071", "at": "11-21 13:31", "u": "U59", "c": "会場の空間（オフィス）", "place": "会場の空間・建物（オフィス・休憩スペースなど）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "ステキ 洗練されてる オシャレ", "tt": ["オフィスの内装・家具"], "ph": ["建物・吹き抜け・外観", "企業・ブランド（コクヨ・JAL・京急）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/a0f61aaa-e4f2-4da8-ab94-a0c22f67d3db.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/a0f61aaa-e4f2-4da8-ab94-a0c22f67d3db_thumbnail.jpeg", "w": ["ステキ", "洗練されてる", "オシャレ"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D072", "at": "11-21 13:32", "u": "U60", "c": "社員ブース：WS", "place": "きせかえドレスメーカー／クニカタミヤコ", "a": ["つくる"], "e": ["楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "好きなドールの衣装を選んで シールを貼って可愛くできて オリジナルのドレスを作れます！ ぜひ！行ってみてください！", "tt": ["ワークショップ（つくる手元）", "キャラクター・ぬいぐるみ・ミニチュア"], "ph": ["ワークショップ（つくる手元）", "キャラクター・ぬいぐるみ・ミニチュア", "ブースの店構え・什器"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/c0a79b00-cbdf-400e-b272-bc426f00ac45.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/c0a79b00-cbdf-400e-b272-bc426f00ac45_thumbnail.jpeg", "w": ["好きなドールの衣装を選んで", "シールを貼って可愛くできて", "オリジナルのドレスを作れます！", "ぜひ！行ってみてください！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D073", "at": "11-21 14:12", "u": "U61", "c": "社員ブース：物販・展示", "place": "キリエラボ", "a": ["応援する", "見る・聴く"], "e": ["応援したい", "感動"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "後輩の 有志を 見届ける 切り絵すごい 昨日くれば良かった", "tt": ["アート・作品・展示", "出展者・お店の人"], "ph": ["オフィスの内装・家具", "ブースの店構え・什器", "にぎわい・人の流れ", "キャラクター・ぬいぐるみ・ミニチュア"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/6ab6a0e8-2f3b-49bc-9fa7-df7775616632.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/6ab6a0e8-2f3b-49bc-9fa7-df7775616632_thumbnail.jpeg", "w": ["後輩の", "有志を", "見届ける", "切り絵すごい", "昨日くれば良かった"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（行動「応援する」・感情「応援したい」・応援・称賛→コクヨ社員）"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動・B面にふれた）"]}}, {"id": "D074", "at": "11-21 14:13", "u": "U62", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["応援する", "見る・聴く"], "e": ["応援したい", "親しみ"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "妻の職場へ 妻の直属の後輩のお店を覗き 1つ下の後輩のお店にも お世話になっております よろしくお願いします", "tt": ["出展者・お店の人", "子ども・家族"], "ph": ["オフィスの内装・家具", "にぎわい・人の流れ"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/716ad5ab-b7f0-4822-9dc3-303913892ad4.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/716ad5ab-b7f0-4822-9dc3-303913892ad4_thumbnail.jpeg", "w": ["妻の職場へ", "妻の直属の後輩のお店を覗き", "1つ下の後輩のお店にも", "お世話になっております", "よろしくお願いします"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（行動「応援する」・感情「応援したい」・応援・称賛→コクヨ社員）"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（B面にふれた）"]}}, {"id": "D075", "at": "11-21 14:15", "u": "U63", "c": "イベント全体・企画", "place": "イベント全体・雰囲気（ブースを特定しない）", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "B面から 広がる A面への つながり", "tt": [], "ph": ["屋外の広場・中庭・天気", "にぎわい・人の流れ", "ブースの店構え・什器", "会場の木・緑", "建物・吹き抜け・外観", "子ども・家族"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/c2f137e9-845e-41ad-82d9-3d08ef97737b.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/c2f137e9-845e-41ad-82d9-3d08ef97737b_thumbnail.jpeg", "w": ["B面から", "広がる", "A面への", "つながり"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D077", "at": "11-21 14:31", "u": "U65", "c": "ステージ", "place": "バンド演奏／SIX FLATS", "a": ["見る・聴く"], "e": ["意外", "感動"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "FLATSに住む メンバーたちのB面 こんなかっこいい演奏できるなんて！！", "tt": ["ステージ・演奏・トーク"], "ph": ["ステージ・演奏・トーク"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/2764a2df-2ca0-43fb-add4-56633e19e064.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/2764a2df-2ca0-43fb-add4-56633e19e064_thumbnail.jpeg", "w": ["FLATSに住む", "メンバーたちのB面", "こんなかっこいい演奏できるなんて！！"], "tp": ["① 自分らしく挑戦できる風土", "② 属性横断でのつながり"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（応援・称賛→ほかの出展者・出演者）"], "② 属性横断でのつながり": ["ほかの出展者・出演者への応援・称賛"]}}, {"id": "D078", "at": "11-21 14:31", "u": "U66", "c": "個人・地域ブース：飲食", "place": "Graduation Coffee", "a": ["応援する"], "e": ["応援したい", "親しみ"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "卒業おめでとうございます！🎓 私も学生時代コーヒーを淹れていました   今後も応援しています✨", "tt": ["コーヒー・お茶・飲みもの", "出展者・お店の人"], "ph": ["コーヒー・お茶・飲みもの", "出展者・お店の人", "ブースの店構え・什器", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/ae0090c2-abf1-4433-99ea-1aa795e03be7.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/ae0090c2-abf1-4433-99ea-1aa795e03be7_thumbnail.jpeg", "w": ["卒業おめでとうございます！🎓", "私も学生時代コーヒーを淹れていました", "今後も応援しています✨"], "tp": ["① 自分らしく挑戦できる風土", "② 属性横断でのつながり"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（行動「応援する」・感情「応援したい」・応援・称賛→ほかの出展者・出演者）"], "② 属性横断でのつながり": ["ほかの出展者・出演者への応援・称賛"]}}, {"id": "D079", "at": "11-21 14:31", "u": "U67", "c": "イベント全体・企画", "place": "よくばりごちそうプレート", "a": ["食べる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "よくばりプレート！ 迷いすぎて2週ぐるぐる どれも美味しくて満足✨ まだまだ他にも気になる場所がたくさん！ 楽しすぎる一日~！", "tt": ["料理（屋台の食べもの）"], "ph": ["料理（屋台の食べもの）", "コーヒー・お茶・飲みもの"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/6bfdbcf8-3a64-4894-a648-b0e929676b0b.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/6bfdbcf8-3a64-4894-a648-b0e929676b0b_thumbnail.jpeg", "w": ["よくばりプレート！", "迷いすぎて2週ぐるぐる", "どれも美味しくて満足✨", "まだまだ他にも気になる場所がたくさん！", "楽しすぎる一日~！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D080", "at": "11-21 14:40", "u": "U68", "c": "企業コラボブース：WS", "place": "京浜急行電鉄株式会社／シールを貼ってマイ京急つり革づくり", "a": ["つくる"], "e": ["楽しい"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "京急のワークショップで マイ京急つり革を作成！ キラキラ キラキラ キラキラ", "tt": ["ワークショップ（つくる手元）", "企業・ブランド（コクヨ・JAL・京急）"], "ph": ["ワークショップ（つくる手元）", "企業・ブランド（コクヨ・JAL・京急）", "イベントのポスター・ビジュアル"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/bc0feffb-a3ec-4d6e-b14b-708d7944b80e.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/bc0feffb-a3ec-4d6e-b14b-708d7944b80e_thumbnail.jpeg", "w": ["京急のワークショップで", "マイ京急つり革を作成！", "キラキラ", "キラキラ", "キラキラ"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D081", "at": "11-21 15:09", "u": "U69", "c": "個人・地域ブース：飲食", "place": "焼きドーナッツ専門店 Smiley-Smiley", "a": ["食べる", "買う"], "e": ["楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "バリエーションがたくさんで選ぶの大変！ 521の焼きドーナツやさんにて。 美味しい 選ぶ楽しさ ワクワク", "tt": ["スイーツ・焼き菓子"], "ph": ["スイーツ・焼き菓子", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/ea19751c-ee8e-489e-b756-da36c2cdc66e.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/ea19751c-ee8e-489e-b756-da36c2cdc66e_thumbnail.jpeg", "w": ["バリエーションがたくさんで選ぶの大変！", "521の焼きドーナツやさんにて。", "美味しい", "選ぶ楽しさ", "ワクワク"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D083", "at": "11-21 15:27", "u": "U70", "c": "企業コラボブース：飲食", "place": "京浜急行電鉄株式会社／みうらストアby「これも京急！？」", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "にんじんアンドだいこん カラフルなにんじん はっぱつきにんじん", "tt": ["野菜・産地の食材"], "ph": ["野菜・産地の食材", "メニュー・値札・POP"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/819c72f4-d6d4-461c-98c5-3608a0bf71f8.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/819c72f4-d6d4-461c-98c5-3608a0bf71f8_thumbnail.jpeg", "w": ["にんじんアンドだいこん", "カラフルなにんじん", "はっぱつきにんじん"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D085", "at": "11-21 15:36", "u": "U71", "c": "社員ブース：物販・展示", "place": "府中を盛り上げる濱口造園", "a": ["話す"], "e": ["意外", "楽しい"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "A面とB面の違ったおもしろさ 近所の造園屋さん 名前を入れてもらったよ！", "tt": ["雑貨・アクセサリー", "出展者・お店の人"], "ph": ["雑貨・アクセサリー", "キャラクター・ぬいぐるみ・ミニチュア"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/1419fd24-1239-4dee-a136-6d5fc897d489.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/1419fd24-1239-4dee-a136-6d5fc897d489_thumbnail.jpeg", "w": ["A面とB面の違ったおもしろさ", "近所の造園屋さん", "名前を入れてもらったよ！"], "tp": ["② 属性横断でのつながり"], "whyp": {"② 属性横断でのつながり": ["行動「話す」", "交流の言葉"]}}, {"id": "D087", "at": "11-21 15:47", "u": "U72", "c": "社員ブース：物販・展示", "place": "オクルコトバ", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感動", "親しみ"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "コクヨの人材のの幅広さ 品川愛あふ！る人々の熱量 老若男女が楽しめる空間 五感に訴える配置 日本語の美しさ", "tt": ["企業・ブランド（コクヨ・JAL・京急）", "出展者・お店の人", "にぎわい・人の流れ"], "ph": ["ブースの店構え・什器", "出展者・お店の人", "雑貨・アクセサリー"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/be2cebd4-0320-4e33-b8ee-189805e33a2c.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/be2cebd4-0320-4e33-b8ee-189805e33a2c_thumbnail.jpeg", "w": ["コクヨの人材のの幅広さ", "品川愛あふ！る人々の熱量", "老若男女が楽しめる空間", "五感に訴える配置", "日本語の美しさ"], "tp": ["① 自分らしく挑戦できる風土", "③ 会社への信頼・心理的安全性"], "whyp": {"① 自分らしく挑戦できる風土": ["応援（応援・称賛→コクヨ社員）"], "③ 会社への信頼・心理的安全性": ["会社・社員・オフィス（社員・人）に、見え方が良い方へ変わったサイン（感動・B面にふれた）"]}}, {"id": "D088", "at": "11-21 15:47", "u": "U73", "c": "企業コラボブース：飲食", "place": "京浜急行電鉄株式会社／みうらストアby「これも京急！？」", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["② 属性横断でのつながり"], "why": {"② 属性横断でのつながり": ["アンケートで「普段関わりの少ない人と会話・交流できた」を選択"]}, "text": "京急　これも京急 みさきまぐろ切符で マグロのお店を全制覇、三浦大根も買える うらりでお買い物 いらっしゃーい", "tt": ["企業・ブランド（コクヨ・JAL・京急）", "料理（屋台の食べもの）", "野菜・産地の食材", "ブースの店構え・什器"], "ph": ["ブースの店構え・什器", "企業・ブランド（コクヨ・JAL・京急）", "にぎわい・人の流れ", "野菜・産地の食材"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/e6bf4962-adbf-486c-adb3-059fecdee120.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/e6bf4962-adbf-486c-adb3-059fecdee120_thumbnail.jpeg", "w": ["京急　これも京急", "みさきまぐろ切符で", "マグロのお店を全制覇、三浦大根も買える", "うらりでお買い物", "いらっしゃーい"], "tp": ["手がかりなし"], "whyp": {}}, {"id": "D089", "at": "11-21 16:06", "u": "U74", "c": "個人・地域ブース：WS", "place": "モダン金継ぎ・グルー継ぎワークショップ／良々〜よしよし", "a": ["つくる"], "e": ["楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "金継ぎのワークショップ めっちゃ楽しかった様子！ 楽しい体験いっぱい出来て 最高の1日だった！", "tt": ["ワークショップ（つくる手元）"], "ph": ["ワークショップ（つくる手元）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/d4154792-eb8f-4245-903b-f08a9f99e3d1.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/d4154792-eb8f-4245-903b-f08a9f99e3d1_thumbnail.jpeg", "w": ["金継ぎのワークショップ", "めっちゃ楽しかった様子！", "楽しい体験いっぱい出来て", "最高の1日だった！"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D091", "at": "11-21 16:07", "u": "U75", "c": "社員ブース：WS", "place": "苔の庭ワークショップ／C-Studio+MJDチーム", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["楽しい"], "t": ["③ 会社への信頼・心理的安全性"], "why": {"③ 会社への信頼・心理的安全性": ["アンケートで「所属する会社のイメージが良くなった」を選択"]}, "text": "苔庭 親子で 楽しい", "tt": ["植物・苔（売り物・つくるもの）", "子ども・家族"], "ph": ["ワークショップ（つくる手元）", "植物・苔（売り物・つくるもの）"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/d7ff881b-05cd-470a-ad18-3ab02beefe01.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/d7ff881b-05cd-470a-ad18-3ab02beefe01_thumbnail.jpeg", "w": ["苔庭", "親子で", "楽しい"], "tp": ["テーマ外（楽しい・満足など）"], "whyp": {}}, {"id": "D093", "at": "11-21 16:32", "u": "U76", "c": "個人・地域ブース：物販・展示", "place": "アトリエはっち", "a": ["立ち寄り・記録（行動の記述なし）"], "e": ["感情の記述なし"], "t": ["① 自分らしく挑戦できる風土"], "why": {"① 自分らしく挑戦できる風土": ["アンケートで「自身もやってみたい（出展してみたい）と感じた」を選択"]}, "text": "ミニチュアが かわいく 美味しそう アトリエはっち momo", "tt": ["キャラクター・ぬいぐるみ・ミニチュア", "雑貨・アクセサリー"], "ph": ["ブースの店構え・什器", "雑貨・アクセサリー"], "img": "https://adpf-poc.com/machiapps/userdata/photos/machi/67722101-f941-4172-91a2-77a5677154bc.jpeg", "thumb": "https://adpf-poc.com/machiapps/userdata/photos/machi/67722101-f941-4172-91a2-77a5677154bc_thumbnail.jpeg", "w": ["ミニチュアが", "かわいく", "美味しそう", "アトリエはっち", "momo"], "tp": ["手がかりなし"], "whyp": {}}], "users": [{"id": "U03", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D006"]}, {"id": "U05", "seg": "コクヨ社員", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D008"]}, {"id": "U06", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D009"]}, {"id": "U12", "seg": "品川区の住民", "eff": "回答：① やってみたい", "comp": "友人・恋人と", "posts": ["D016", "D018"]}, {"id": "U13", "seg": "品川区の住民", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D017"]}, {"id": "U16", "seg": "品川区の住民", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D021"]}, {"id": "U17", "seg": "来街者", "eff": "回答：その他", "comp": "一人で", "posts": ["D022"]}, {"id": "U18", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：① やってみたい", "comp": "同僚と", "posts": ["D023"]}, {"id": "U19", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：③ 会社のイメージ向上", "comp": "同僚と", "posts": ["D024"]}, {"id": "U23", "seg": "品川ワーカー", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D027", "D029"]}, {"id": "U24", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：③ 会社のイメージ向上", "comp": "一人で", "posts": ["D028"]}, {"id": "U25", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D030"]}, {"id": "U26", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：③ 会社のイメージ向上", "comp": "友人・恋人と", "posts": ["D031"]}, {"id": "U27", "seg": "品川区の住民", "eff": "回答：② 交流できた", "comp": "同僚と", "posts": ["D033"]}, {"id": "U28", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "同僚と", "posts": ["D034"]}, {"id": "U29", "seg": "品川ワーカー", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D035"]}, {"id": "U30", "seg": "区分不明（登録時アンケートなし）", "eff": "回答：② 交流できた", "comp": "一人で", "posts": ["D036"]}, {"id": "U31", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "同僚と", "posts": ["D037"]}, {"id": "U33", "seg": "コクヨ社員", "eff": "回答：① やってみたい", "comp": "同僚と", "posts": ["D039"]}, {"id": "U34", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D040"]}, {"id": "U35", "seg": "コクヨ社員", "eff": "回答：② 交流できた", "comp": "同僚と", "posts": ["D041"]}, {"id": "U38", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D048"]}, {"id": "U40", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D051"]}, {"id": "U41", "seg": "品川ワーカー", "eff": "回答：③ 会社のイメージ向上", "comp": "一人で", "posts": ["D052"]}, {"id": "U42", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "一人で", "posts": ["D053"]}, {"id": "U44", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "同僚と", "posts": ["D055"]}, {"id": "U45", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "クライアントさん", "posts": ["D056"]}, {"id": "U46", "seg": "来街者", "eff": "回答：その他", "comp": "一人で", "posts": ["D057"]}, {"id": "U47", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "家族と", "posts": ["D058"]}, {"id": "U48", "seg": "品川区の住民", "eff": "回答：① やってみたい", "comp": "同僚と", "posts": ["D059"]}, {"id": "U49", "seg": "品川区の住民", "eff": "回答：① やってみたい", "comp": "家族と", "posts": ["D060"]}, {"id": "U52", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D063"]}, {"id": "U53", "seg": "コクヨ社員", "eff": "回答：② 交流できた", "comp": "一人で", "posts": ["D064"]}, {"id": "U54", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D065", "D066"]}, {"id": "U55", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D067"]}, {"id": "U56", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "友人・恋人と", "posts": ["D068"]}, {"id": "U57", "seg": "品川ワーカー", "eff": "回答：その他", "comp": "友人・恋人と", "posts": ["D069"]}, {"id": "U58", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D070"]}, {"id": "U59", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D071"]}, {"id": "U60", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D072"]}, {"id": "U61", "seg": "コクヨ社員", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D073"]}, {"id": "U62", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D074"]}, {"id": "U63", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D075"]}, {"id": "U65", "seg": "コクヨ社員", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D077"]}, {"id": "U66", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D078"]}, {"id": "U67", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "家族と", "posts": ["D079"]}, {"id": "U68", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D080"]}, {"id": "U69", "seg": "品川ワーカー", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D081"]}, {"id": "U70", "seg": "コクヨ社員", "eff": "回答：① やってみたい", "comp": "家族と", "posts": ["D083"]}, {"id": "U71", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "家族と", "posts": ["D085"]}, {"id": "U72", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D087"]}, {"id": "U73", "seg": "来街者", "eff": "回答：② 交流できた", "comp": "友人・恋人と", "posts": ["D088"]}, {"id": "U74", "seg": "コクヨ社員", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D089"]}, {"id": "U75", "seg": "来街者", "eff": "回答：③ 会社のイメージ向上", "comp": "家族と", "posts": ["D091"]}, {"id": "U76", "seg": "来街者", "eff": "回答：① やってみたい", "comp": "一人で", "posts": ["D093"]}], "corp": {"groups": {"企業ブース": ["D033", "D040", "D052", "D055", "D056", "D060", "D063", "D080", "D083", "D088"], "社員ブース": ["D008", "D009", "D021", "D029", "D030", "D031", "D037", "D039", "D048", "D051", "D072", "D073", "D085", "D087", "D091"], "個人・地域ブース": ["D017", "D053", "D057", "D058", "D065", "D066", "D067", "D078", "D081", "D089", "D093"]}, "p3": 0.345}}};
+const DATA=DSET[OPS];
+/* 図の説明文の件数（設定に合わせる） */
+{const hit=p=>p.t.some(t=>['① 自分らしく挑戦できる風土','② 属性横断でのつながり','③ 会社への信頼・心理的安全性'].includes(t)),n=DATA.posts.length,h=DATA.posts.filter(hit).length,t1=DATA.posts.filter(p=>p.t.includes('① 自分らしく挑戦できる風土'));const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};set('nPosts',n);set('nPosts2',n);set('nHit',h);set('nNo',n-h);set('nT1',t1.length);set('nT1s',t1.filter(p=>p.c==='社員ブース：物販・展示').length)}
+const T=['① 自分らしく挑戦できる風土','② 属性横断でのつながり','③ 会社への信頼・心理的安全性','その他を選択'];
+const TV=['--t1','--t2','--t3','--tx'];
+const TH3=T.slice(0,3);
+const tc=t=>`var(${TV[T.indexOf(t)]})`;
+const ORDER={
+ seg:['コクヨ社員','品川ワーカー','品川区の住民','来街者','区分不明（登録時アンケートなし）'],
+ c:['社員ブース：物販・展示','社員ブース：飲食','社員ブース：WS','企業コラボブース：物販・展示','企業コラボブース：飲食','企業コラボブース：WS','個人・地域ブース：物販・展示','個人・地域ブース：飲食','個人・地域ブース：WS','ステージ','会場の空間（オフィス）','イベント全体・企画','イベント外'],
+ a:['話す','応援する','見る・聴く','つくる','買う','食べる','立ち寄り・記録（行動の記述なし）'],
+ e:['やってみたい','意外','感動','応援したい','親しみ','楽しい','感情の記述なし'],
+ t:T,
+ eff:['回答：① やってみたい','回答：② 交流できた','回答：③ 会社のイメージ向上','回答：その他','アンケート未回答']};
+const HEAD={seg:'来場者区分',c:'コンテンツ',a:'行動',e:'感情',t:'検証テーマ（アンケート）',eff:'アンケートの効果'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=Object.fromEntries(DATA.posts.map(p=>[p.id,p])),U=Object.fromEntries(DATA.users.map(u=>[u.id,u]));
+const st={mode:'post',seg:false,eff:false,th:'',sel:null,q:'',cls:'',node:null,nodeN:10};
+const $=id=>document.getElementById(id);
+const short=k=>k.replace('ブース：','：').replace('（行動の記述なし）','').replace('（オフィス）','');
+const fmt=v=>Number.isInteger(+v.toFixed(2))?String(Math.round(v)):v.toFixed(1);
+
+/* KPIs */
+const nT=t=>DATA.posts.filter(p=>p.t.includes(t)).length;
+const NPOST=DATA.posts.length,pcT=n=>Math.round(n/NPOST*100)+'%';
+$('kpis').innerHTML=[[NPOST+'件','アンケートに回答した投稿者の投稿（'+DATA.users.length+'人）',''],...TH3.map((t,i)=>[nT(t)+'件',t+'（'+pcT(nT(t))+'）',TV[i]])]
+ .map(([b,s,c])=>`<div class="kpi"><b>${b}</b><span>${c?`<i class="sw" style="background:var(${c})"></i>`:''}${s}</span></div>`).join('');
+$('legend').innerHTML=T.map(t=>`<span><i class="sw" style="background:${tc(t)}"></i>${t}</span>`).join('')+`<span style="flex-basis:100%">ノードの色の帯＝その項目を含む投稿の、選ばれたテーマの構成比</span>`;
+$('thSel').innerHTML+=T.map(t=>`<option>${t}</option>`).join('');
+
+/* flows */
+function build(){
+ const cols=[];if(st.mode==='user'&&st.seg)cols.push('seg');cols.push('c','a','e','t');if(st.mode==='user'&&st.eff)cols.push('eff');
+ const units=st.mode==='post'?DATA.posts.map(p=>({key:p.id,ps:[p],w:1,u:U[p.u]})):DATA.users.map(u=>({key:u.id,ps:u.posts.map(i=>P[i]),w:1/u.posts.length,u}));
+ const links=new Map(),nodes=new Map();
+ for(const un of units)for(const p of un.ps){
+  const V=cols.map(c=>c==='seg'?[un.u.seg]:c==='eff'?[un.u.eff]:c==='c'?[p.c]:p[c]);
+  let paths=[[]];for(const v of V)paths=paths.flatMap(pa=>v.map(x=>[...pa,x]));
+  const w=un.w/paths.length,th=paths.map(pa=>pa[cols.indexOf('t')]);
+  paths.forEach((pa,k)=>{for(let i=0;i<pa.length-1;i++){
+   const s=cols[i]+'|'+pa[i],t=cols[i+1]+'|'+pa[i+1],key=s+'>'+t+'>'+th[k];
+   let L=links.get(key);if(!L){L={source:s,target:t,theme:th[k],value:0,posts:new Set(),users:new Set()};links.set(key,L)}
+   L.value+=w;L.posts.add(p.id);L.users.add(un.u.id);}
+   pa.forEach((x,i)=>{const id=cols[i]+'|'+x;if(!nodes.has(id))nodes.set(id,{id,col:cols[i],name:x,posts:new Set(),users:new Set()});nodes.get(id).posts.add(p.id);nodes.get(id).users.add(un.u.id)});
+  });
+ }
+ return{cols,nodes:[...nodes.values()],links:[...links.values()]};
+}
+const svg=d3.select('#sk'),tip=$('tip');
+function nodePosts(id){const i=id.indexOf('|'),col=id.slice(0,i),name=id.slice(i+1);
+ return DATA.posts.filter(p=>col==='c'?p.c===name:col==='seg'?U[p.u].seg===name:col==='eff'?U[p.u].eff===name:p[col].includes(name))}
+function active(){ // set of post ids to emphasise, or null
+ let s=null;
+ if(st.sel)s=new Set(st.sel[0]==='D'?[st.sel]:U[st.sel].posts);
+ if(st.th){const f=new Set(DATA.posts.filter(p=>p.t.includes(st.th)).map(p=>p.id));s=s?new Set([...s].filter(x=>f.has(x))):f}
+ if(st.node){const f=new Set(nodePosts(st.node).map(p=>p.id));s=s?new Set([...s].filter(x=>f.has(x))):f}
+ return s;
+}
+function draw(){
+ const el=$('sk'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+ const g=build(),oi=n=>ORDER[n.col].indexOf(n.name);
+ const hitP=id=>P[id].t.some(x=>TH3.includes(x));
+ g.nodes.forEach(n=>{const ps=[...n.posts];n.rate=ps.filter(hitP).length/ps.length;n.cnt=ps.length});
+ const ord=(a,b)=>a.col==='t'?oi(a)-oi(b):(b.cnt-a.cnt)||(oi(a)-oi(b));
+ const top=30,padL=6,padR=Math.min(250,W*.21);
+ const sk=d3.sankey().nodeId(d=>d.id).nodeWidth(12).nodePadding(10).nodeAlign(d3.sankeyLeft)
+  .nodeSort((a,b)=>a.col===b.col?ord(a,b):0).linkSort((a,b)=>T.indexOf(a.theme)-T.indexOf(b.theme))
+  .extent([[padL,top],[W-padR,H-6]]);
+ const {nodes,links}=sk({nodes:g.nodes.map(d=>({...d})),links:g.links.map(d=>({...d}))});
+ nodes.forEach(n=>{const ps=[...n.posts];n.tb=T.map(t=>ps.filter(id=>P[id].t[0]===t).length);n.rh=ps.filter(id=>P[id].t.some(x=>TH3.includes(x))).length;n.rn=ps.length-n.rh;n.cls=n.col==='t'?null:(n.rn===0?'r':n.rh===0?'n':'b')});
+ const cs=st.cls,cOK=n=>!cs||n.cls===cs,cL=L=>!cs||cOK(L.source)&&L.source.cls||cOK(L.target)&&L.target.cls;
+ const A=active(),on=L=>cL(L)&&(!st.th||L.theme===st.th)&&(!A||[...L.posts].some(x=>A.has(x))),onN=n=>(n.col==='t'?(!cs||cs!=='n'):cOK(n))&&(n.col==='t'&&st.th?n.name===st.th:true)&&(!A||[...n.posts].some(x=>A.has(x)));
+ const xs=[...new Set(nodes.map(n=>n.x0))].sort((a,b)=>a-b),last=xs[xs.length-1];
+ const unit=st.mode==='post'?'件':'人分';
+ svg.selectAll('*').remove();
+ svg.append('g').selectAll('text').data(g.cols).join('text').attr('x',(c,i)=>xs[i]).attr('y',16)
+  .attr('text-anchor','start').attr('fill','var(--sub)').attr('font-size',13).attr('font-weight',500).text(c=>HEAD[c]);
+ svg.append('g').attr('fill','none').selectAll('path').data(links).join('path').attr('class','lk')
+  .attr('d',d3.sankeyLinkHorizontal()).attr('stroke',d=>tc(d.theme)).attr('stroke-width',d=>Math.max(1,d.width))
+  .attr('stroke-opacity',d=>{const r=TH3.includes(d.theme);if(!on(d))return .04;return r?(A||cs?.85:.62):(A||cs?.35:.13)})
+  .on('mousemove',(ev,d)=>showTip(ev,`<b>${esc(d.source.name)} → ${esc(d.target.name)}</b><br>テーマ：${esc(d.theme)}<br>${fmt(d.value)}${unit}（投稿 ${d.posts.size}件・${d.users.size}人）<br><span style="opacity:.8">${esc([...d.posts].slice(0,14).join(' '))}${d.posts.size>14?' …':''}</span>`))
+  .on('mouseleave',hideTip);
+ const ng=svg.append('g').selectAll('g').data(nodes).join('g').attr('class','nd pickable').attr('opacity',n=>onN(n)?1:.25)
+  .attr('tabindex',0).attr('role','button').attr('aria-pressed',d=>String(st.node===d.id)).attr('aria-label',d=>`${HEAD[d.col]}「${d.name}」の投稿を表示`)
+  .on('click',(ev,d)=>pickNode(d.id)).on('keydown',(ev,d)=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pickNode(d.id)}});
+ const CLN={r:'テーマに届いた投稿にだけ出る',n:'届かなかった投稿にだけ出る',b:'両方に出る'};
+ ng.append('rect').attr('x',d=>d.x0).attr('y',d=>d.y0).attr('width',d=>d.x1-d.x0).attr('height',d=>Math.max(1,d.y1-d.y0)).attr('rx',2)
+  .attr('fill',d=>d.col==='t'?tc(d.name):'var(--tn)').attr('stroke',d=>st.node===d.id?'var(--accent)':d.col==='t'?'none':'var(--tx)').attr('stroke-width',d=>st.node===d.id?3:.8)
+  .on('mousemove',(ev,d)=>showTip(ev,`<b>${esc(d.name)}</b><br>${fmt(d.value)}${unit}（投稿 ${d.posts.size}件）${d.col!=='t'?'<br>'+T.map((t,i)=>d.tb[i]?esc(t.slice(0,1)==='そ'?'その他':t.slice(0,1))+' '+d.tb[i]+'件':'').filter(Boolean).join('・'):''}<br><span style="opacity:.8">クリックで投稿を図の下に表示</span>`)).on('mouseleave',hideTip);
+ ng.filter(d=>d.col!=='t').each(function(d){const h=d.y1-d.y0,n=d.tb.reduce((a,b)=>a+b,0);let y=d.y0;d.tb.forEach((k,i)=>{if(!k)return;const hh=h*k/n;d3.select(this).append('rect').attr('x',d.x0).attr('y',y).attr('width',d.x1-d.x0).attr('height',Math.max(.5,hh)).attr('fill',tc(T[i])).attr('pointer-events','none');y+=hh})});
+ ng.append('text').attr('x',d=>d.x1+6).attr('y',d=>(d.y0+d.y1)/2).attr('dy','.35em')
+  .attr('text-anchor','start').attr('font-size',12.5).attr('font-weight',d=>st.node===d.id?900:400).attr('fill','var(--ink)')
+  .attr('paint-order','stroke').attr('stroke','var(--bg)').attr('stroke-width',3).attr('stroke-linejoin','round')
+  .text(d=>`${short(d.name).replace('（登録時アンケートなし）','').replace('（楽しい・満足など）','')} ${fmt(d.value)}`);
+}
+function showTip(ev,h){tip.innerHTML=h;tip.style.opacity=1;const x=Math.min(ev.clientX+14,innerWidth-330);tip.style.left=x+'px';tip.style.top=(ev.clientY+14)+'px'}
+function hideTip(){tip.style.opacity=0}
+const ro=new ResizeObserver(draw);ro.observe($('sk'));
+
+/* list + card */
+function postLine(p){return `<b>${p.id}</b>${esc(p.c)}<small>${esc(p.text.slice(0,46))}${p.text.length>46?'…':''}</small>`}
+function list(){
+ const q=st.q.trim();
+ const items=st.mode==='post'?DATA.posts.filter(p=>(!st.th||p.t.includes(st.th))&&(!q||(p.id+p.text+p.c+p.place).includes(q))).map(p=>[p.id,postLine(p)])
+  :DATA.users.filter(u=>!q||(u.id+u.seg+(u.comp||'')+u.eff+u.posts.join()).includes(q)).map(u=>[u.id,`<b>${u.id}</b>${esc(u.seg)}・${esc(u.comp||'同伴不明')}<small>${esc(u.eff)}／投稿 ${u.posts.length}件（${u.posts.join(' ')}）</small>`]);
+ $('list').innerHTML=items.length?items.map(([id,h])=>`<li role="option" tabindex="0" data-id="${id}" aria-selected="${st.sel===id}">${h}</li>`).join(''):'<li>該当なし</li>';
+}
+function thumb(p,sz){const u=p.thumb;if(!u||!/^https:\/\//.test(u))return '';return `<img class="th ${sz}" src="${esc(u)}" alt="${esc(p.id)}の写真" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'thx',textContent:'写真を読み込めませんでした（下のリンクから開けます）'}))">`}
+function card(){
+ const c=$('card');$('hint').hidden=!!st.sel;if(!st.sel){c.innerHTML='';return}
+ const pc=p=>`${thumb(p,'big')}${p.img&&/^https:\/\//.test(p.img)?`<p><a href="${esc(p.img)}" target="_blank" rel="noopener">写真を開く（原寸・外部サイト）</a></p>`:''}<p class="q">${esc(p.text)}</p><p>${esc(p.place)}</p><p>行動：${esc(p.a.join('・'))}／感情：${esc(p.e.join('・'))}</p>
+  <p>${p.t.map(t=>`<span class="pill" style="border-color:${tc(t)}"><i class="sw" style="background:${tc(t)}"></i>${esc(t)}</span>`).join('')}</p>
+  ${Object.entries(p.why).map(([t,r])=>`<p class="note">テーマの根拠：${esc(r.join('、'))}</p>`).join('')}<p class="note">投稿から推定したテーマ（前の版・参考）：${esc((p.tp||[]).join('・'))}</p>`;
+ if(st.sel[0]==='D'){const p=P[st.sel],u=U[p.u];c.innerHTML=`<h3>${p.id}｜${esc(p.c)}</h3><p class="note">${esc(p.at)} 投稿・${u.id}（${esc(u.seg)}）</p>${pc(p)}`}
+ else{const u=U[st.sel];c.innerHTML=`<h3>${u.id}｜${esc(u.seg)}</h3><p>誰と：${esc(u.comp||'不明')}／${esc(u.eff)}</p>`+u.posts.map(i=>`<hr style="border:0;border-top:1px solid var(--rule)"><p><b>${i}</b> ${esc(P[i].c)}</p>${pc(P[i])}`).join('')}
+ c.insertAdjacentHTML('beforeend','<p><button id="clr" class="pill" style="cursor:pointer;background:none;color:inherit;min-height:32px">選択を解除</button></p>');
+ $('clr').onclick=()=>{st.sel=null;refresh()};
+}
+function pick(id){st.sel=st.sel===id?null:id;refresh()}
+$('list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li)pick(li.dataset.id)});
+$('list').addEventListener('keydown',e=>{const li=e.target.closest('li[data-id]');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(li.dataset.id)}});
+$('q').addEventListener('input',e=>{st.q=e.target.value;list()});
+$('thSel').onchange=e=>{st.th=e.target.value;refresh()};
+
+/* 投稿カード（回遊性分析「2 階・南館 1F のテーマ到達投稿」と同じ形）。サンキー図と企画検討用ネットワークで共通 */
+const hitAny=p=>p.t.some(x=>TH3.includes(x));
+function postCard(p,hit){
+ const tags=hitAny(p)?p.t.filter(t=>TH3.includes(t)).map(t=>`<span class="t${TH3.indexOf(t)+1}">${esc(t)}</span>`).join(''):`<span class="off">${esc(p.t[0])}</span>`;
+ const why=Object.values(p.why).flat().join('／');
+ const img=/^https:\/\//.test(p.thumb||'')?`<img src="${esc(p.thumb)}" alt="${esc(p.place)}での投稿写真" loading="lazy" referrerpolicy="no-referrer" data-href="${esc(/^https:\/\//.test(p.img||'')?p.img:p.thumb)}">`:'';
+ const where=`${short(p.c)}　${p.place}`;
+ return `<article class="pk${hit?' hit':''}"><div class="pk-ph">${img}<blockquote title="${esc((p.w||[p.text]).join('\n'))}"><div class="pk-tx">${(p.w||[p.text]).map(w=>`<span>${esc(w)}</span>`).join('')}</div></blockquote></div>
+  <div class="pk-b"><div class="pk-where" title="${esc(where)}"><b>${esc(short(p.c))}</b><i>${esc(p.place)}</i></div>
+  <div class="pk-at">${esc(p.at.replace('-','/'))}</div>
+  <div class="pk-tags">${tags}</div>
+  ${why?`<div class="pk-why" title="${esc('テーマの根拠：'+why)}">テーマの根拠：${esc(why)}</div>`:'<div class="pk-why" aria-hidden="true"></div>'}</div></article>`}
+/* o：{title, sub（件数の補足）, ps（投稿）, hit（届いたかの判定）, n（表示件数）, onClear, onMore} */
+function postCards(el,o){
+ const ps=[...o.ps].sort((a,b)=>(o.hit(b)-o.hit(a))||(T.indexOf(a.t[0])-T.indexOf(b.t[0]))),shown=ps.slice(0,o.n),tcn=T.map(t=>ps.filter(p=>p.t[0]===t).length);
+ el.innerHTML=`<div class="fold-head"><div><h3>${o.title}<small>投稿 ${ps.length} 件（${tcn.map((k,i)=>(i<3?'①②③'[i]:'その他')+' '+k).join('・')}）${o.sub||''}</small></h3>
+  <p>DROP に全体公開された投稿。本文・写真は原文のまま掲載し、投稿者名は非表示。テーマ①→②→③→その他の順（ネットワークで選んだテーマの投稿を先）に、投稿日時の順で並べています</p></div>
+  <button class="tg" type="button" data-pc="clr">選択を解除</button></div>
+  ${ps.length?`<div class="pk-grid">${shown.map(p=>postCard(p,o.hit(p))).join('')}</div>`:'<p class="note">該当する投稿はありません。</p>'}
+  ${ps.length?`<div class="more"><span>${shown.length} / ${ps.length} 件を表示</span>${shown.length<ps.length?`<button class="tg" type="button" data-pc="more">さらに表示（+10 件）</button>`:''}</div>`:''}`;
+ el.querySelectorAll('.pk-ph img').forEach(im=>im.addEventListener('error',()=>{const a=document.createElement('a');a.className='pk-open';a.href=im.dataset.href;a.target='_blank';a.rel='noopener';a.textContent='写真を開く';im.replaceWith(a)}));
+ el.querySelector('[data-pc="clr"]').onclick=o.onClear;
+ const m=el.querySelector('[data-pc="more"]');if(m)m.onclick=o.onMore;
+}
+/* 図の項目をクリックしたときの投稿カード */
+function pickNode(id){st.node=st.node===id?null:id;st.nodeN=10;refresh()}
+function npost(){
+ const el=$('npost');
+ if(!st.node){el.innerHTML='<p class="note" style="margin:0">図のコンテンツ・行動・感情・検証テーマの項目をクリックすると、その項目を含む投稿をここに表示します。</p>';return}
+ const i=st.node.indexOf('|'),col=st.node.slice(0,i),name=st.node.slice(i+1);
+ let ps=nodePosts(st.node);if(st.th)ps=ps.filter(p=>p.t.includes(st.th));
+ const lab=col==='t'?name:short(name).replace('（登録時アンケートなし）','');
+ postCards(el,{title:`${esc(HEAD[col])}「${esc(lab)}」の投稿`,sub:st.th?`（${esc(st.th)}で絞り込み）`:'',ps,hit:hitAny,n:st.nodeN,
+  onClear:()=>{st.node=null;refresh()},onMore:()=>{st.nodeN+=10;npost()}});
+}
+function refresh(){draw();list();card();npost();$('thN').textContent=st.th?`該当 ${DATA.posts.filter(p=>p.t.includes(st.th)).length}件（図とその下の一覧をこのテーマだけにしています）`:''}
+refresh();
+
+/* findings: theme by theme */
+const cnt=(ps,f)=>{const m=new Map();for(const p of ps)for(const k of [].concat(f(p)))m.set(k,(m.get(k)||0)+1);return m};
+const base={c:cnt(DATA.posts,p=>p.c),a:cnt(DATA.posts,p=>p.a),e:cnt(DATA.posts,p=>p.e)};
+const SUM=[
+ ['物販・展示の立ち寄りと、「買う」「意外」','23件のうち 14件は行動の記述がなく、コンテンツは物販・展示（社員 5件・企業コラボ 3件・個人・地域 2件）と企業コラボの飲食（4件）が中心です。「買う」を含む投稿 4件はすべてこのテーマで、感情では「意外」（4件中 3件）「感動」（3件）が見られます。',['D051','D060']],
+ ['食事・イベント全体の雰囲気と、「楽しい」「親しみ」','23件のうち 8件がイベント全体・企画の投稿で、行動は「食べる」（7件）、感情は「楽しい」（10件）「親しみ」（6件）が中心です。「食べる」を含む投稿 11件のうち 7件、「親しみ」11件のうち 6件がこのテーマでした。後輩や出展者を応援する投稿（3件）も含まれます。',['D079','D074']],
+ ['ワークショップとオフィス空間','11件のうち 5件がワークショップ（社員 3件・企業コラボ 1件・個人・地域 1件）、2件が会場の空間（オフィス）の投稿です。行動「つくる」（2件）、感情「やってみたい」（2件。どちらもこのテーマ）が見られます。③を選んだ 11人のうち 6人は来街者で、出展企業のイメージとして読んだ可能性があります。',['D037','D071']]];
+function blist(m,b,label,tot,keep){const rows=[...m].filter(([k])=>keep||!k.includes('記述なし')).sort((x,y)=>y[1]-x[1]).slice(0,5);const mx=tot;
+ return `<p class="lb">${label}</p><div class="bars">`+rows.map(([k,v])=>`<div class="row" title="${esc(k)}：このテーマ ${v}件／その${label}の投稿 ${b.get(k)}件"><span>${esc(short(k).replace('（行動の記述なし）',''))}</span><span class="track"><i style="width:${v/mx*100}%;background:var(--c)"></i></span><em>${v}件</em></div>`).join('')+`</div>`}
+const NOH=DATA.posts.filter(p=>!p.t.some(t=>TH3.includes(t)));
+const CARDS=[...TH3.map((t,i)=>({name:t,ps:DATA.posts.filter(p=>p.t.includes(t)),col:`var(${TV[i]})`,h:SUM[i][0],p:SUM[i][1],ex:SUM[i][2],keep:false})),
+ {name:'その他を選択',ps:NOH,col:'var(--tx)',h:'3つの効果以外を選んだ人の投稿',
+  p:'3件（ステージのトーク、個人・地域の物販、会場の空間）。うち 2件は感情「感動」です。件数が少ないため、傾向は読み取れません。',ex:['D022','D057'],keep:true}];
+$('findings').innerHTML=CARDS.map(C=>{const ps=C.ps;
+ return `<div class="f" style="--c:${C.col}"><div class="fh"><i class="sw" style="background:var(--c)"></i><span class="fn">${esc(C.name)}</span><b>${ps.length}件</b></div>
+ <h3>${esc(C.h)}</h3><p>${esc(C.p)}</p>${blist(cnt(ps,q=>q.c),base.c,'コンテンツ',ps.length,C.keep)}${blist(cnt(ps,q=>q.a),base.a,'行動',ps.length,C.keep)}${blist(cnt(ps,q=>q.e),base.e,'感情',ps.length,C.keep)}
+ <p class="lb">投稿の例</p>${C.ex.map(id=>`<p class="q ex"><b>${id}</b> ${esc(P[id].text.slice(0,44))}${P[id].text.length>44?'…':''}</p>`).join('')}</div>`}).join('');
+/* 構成比の積み上げ棒（①②③・その他） */
+const tcount=ps=>T.map(t=>ps.filter(p=>p.t[0]===t).length);
+const TSH=['①','②','③','その他'];
+const thSub=ps=>tcount(ps).map((k,i)=>k?`<b class="thc" style="--c:${tc(T[i])}">${TSH[i]} ${k}</b>`:'').join('');
+function stackRows(el,rows){
+ el.innerHTML=`<div class="cax"><span></span><div class="cax-t">${[0,.25,.5,.75,1].map(v=>`<i style="left:${v*100}%">${Math.round(v*100)}%</i>`).join('')}</div></div>`+
+  rows.map(rw=>`<div class="crow${rw.ref?' ref':''}"><div class="clab">${esc(rw.label)}${rw.sub!==undefined?`<small>${rw.sub}</small>`:''}</div><div class="cbars">${rw.bars.map(b=>{const c=tcount(b.ps),n=b.ps.length;
+   return `<div class="cbar stk"><span class="cbn">${esc(b.name||'')}</span><span class="ctr">${c.map((k,i)=>k?`<i class="sg" style="width:${k/n*100}%;background:${tc(T[i])}" data-tip="${esc(`${rw.label}${b.name?'（'+b.name+'）':''}：${T[i]} ${k}件／${n}件（${Math.round(k/n*100)}%）`)}"></i>`:'').join('')}</span><span class="cbv">${n}件</span></div>`}).join('')}</div></div>`).join('');
+ el.querySelectorAll('.sg').forEach(x=>{x.onmousemove=ev=>showTip(ev,x.dataset.tip);x.onmouseleave=hideTip});
+}
+stackRows($('acts'),ORDER.a.map(a=>{const ps=DATA.posts.filter(p=>p.a.includes(a));return {label:short(a).replace('（行動の記述なし）',''),sub:thSub(ps),bars:[{ps}]}}).filter(r=>r.bars[0].ps.length));
+
+/* user tables */
+const pth=u=>new Set(u.posts.flatMap(i=>P[i].tp||[]).filter(t=>TH3.includes(t)));
+const resp=DATA.users.filter(u=>u.eff!=='アンケート未回答');
+const ER=ORDER.eff.slice(0,4);
+$('xt').innerHTML=`<thead><tr><th>アンケートで選んだ効果</th><th class="n">人数</th>${TH3.map(t=>`<th class="n">投稿からの推定：${esc(t)}</th>`).join('')}<th class="n">推定はテーマ外・手がかりなし</th></tr></thead><tbody>`+
+ ER.map(e=>{const us=resp.filter(u=>u.eff===e);const c=TH3.map(t=>us.filter(u=>pth(u).has(t)).length);
+ return `<tr><td>${esc(e)}</td><td class="n">${us.length}</td>${c.map((v,i)=>`<td class="n${ER.indexOf(e)===i?' hi':''}">${v}</td>`).join('')}<td class="n">${us.filter(u=>!pth(u).size).length}</td></tr>`}).join('')+`</tbody>`;
+const CO=['一人で','同僚と','友人・恋人と','家族と'];
+$('ct').innerHTML=`<thead><tr><th>誰と来たか</th><th class="n">人数</th>${ER.slice(0,3).map(e=>`<th class="n">${esc(e.replace('回答：',''))}</th>`).join('')}</tr></thead><tbody>`+
+ CO.map(c=>{const us=resp.filter(u=>u.comp===c);const v=ER.slice(0,3).map(e=>us.filter(u=>u.eff===e).length),mx=Math.max(...v);
+ return `<tr><td>${c}</td><td class="n">${us.length}</td>${v.map(x=>`<td class="n${x===mx&&x>0?' hi':''}">${x}（${Math.round(x/us.length*100)}%）</td>`).join('')}</tr>`}).join('')+`</tbody>`;
+
+/* table view */
+$('tbl').innerHTML=`<thead><tr><th>ID</th><th>ユーザー</th><th>コンテンツ</th><th>行動</th><th>感情</th><th>検証テーマ（アンケート）</th><th>投稿からの推定（参考）</th><th>本文</th></tr></thead><tbody>`+
+ DATA.posts.map(p=>`<tr><td>${p.id}</td><td>${p.u}</td><td>${esc(p.c)}</td><td>${esc(p.a.join('・'))}</td><td>${esc(p.e.join('・'))}</td><td>${esc(p.t.join('・'))}</td><td>${esc((p.tp||[]).join('・'))}</td><td>${esc(p.text)}</td></tr>`).join('')+`</tbody>`;
+
+/* keyword map for planning */
+const ks=k=>k.split('（')[0];
+const km={sel:null,hid:new Set(),listKey:'',n:10};
+function kmSel(id){km.sel=km.sel===id?null:id;km.n=10;drawKM()}
+function kmPosts(sel,ti){const ord=new Map(DATA.posts.map((p,i)=>[p.id,i]));const ps=[...sel.posts].sort((a,b)=>ord.get(a)-ord.get(b)).map(id=>P[id]);
+ postCards($('kmPosts'),{title:`${sel.ty==='a'?'行動':'コンテンツ'}「${esc(sel.ty==='a'?short(sel.id):ks(sel.id))}」の投稿`,sub:ti>=0?`（${esc(TH3[ti])}を選んだ投稿を先に表示）`:'',ps,hit:p=>sel.hit.has(p.id),n:km.n,
+  onClear:()=>{km.sel=null;drawKM()},onMore:()=>{km.n+=10;kmPosts(sel,ti)}})}
+function drawKM(){
+ const el=$('km'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+ const src=$('kmSrc').value,onlyHit=$('kmHit').checked,useNone=$('kmNone').checked,ti=+$('kmTh').value,thName=ti<0?'3つのテーマのどれか':TH3[ti];
+ const N=new Map(),E=new Map(),node=(id,ty)=>{if(!N.has(id))N.set(id,{id,ty,posts:new Set(),th:[0,0,0],hit:new Set()});return N.get(id)};
+ for(const p of DATA.posts){const h=ti<0?p.t.some(t=>TH3.includes(t)):p.t.includes(TH3[ti]);
+  for(const a of p.a){if(!useNone&&a.includes('記述なし'))continue;
+   for(const k of (src==='both'?[...new Set([...p.tt,...p.ph])]:p[src])){const A=node(a,'a'),C=node(k,'c');
+    for(const n of [A,C]){if(!n.posts.has(p.id)){n.posts.add(p.id);TH3.forEach((t,i)=>{if(p.t.includes(t))n.th[i]++});if(h)n.hit.add(p.id)}}
+    const key=a+'§'+k;if(!E.has(key))E.set(key,{source:a,target:k,posts:[],hit:0,th:[0,0,0]});const e=E.get(key);e.posts.push(p.id);if(h)e.hit++;TH3.forEach((t,i)=>{if(p.t.includes(t))e.th[i]++})}}}
+ kmList(N);
+ let links=[...E.values()].filter(e=>(!onlyHit||e.hit>0)&&!km.hid.has(e.source)&&!km.hid.has(e.target));
+ const used=new Set(links.flatMap(l=>[l.source,l.target]));
+ const nodes=[...N.values()].filter(n=>used.has(n.id)).map((n,i)=>{n.n=n.posts.size;n.h=n.hit.size;
+  n.r=7*Math.sqrt(n.n);n.ri=7*Math.sqrt(n.h);n.lab=`${n.ty==='a'?short(n.id):ks(n.id)} ${n.h}/${n.n}`;n.lw=n.lab.length*12.3+(n.ty==='a'?6:0);
+  n.x=W/2+Math.cos(i*2.4)*i*7;n.y=H/2+Math.sin(i*2.4)*i*7;return n});
+ const sim=d3.forceSimulation(nodes)
+  .force('link',d3.forceLink(links).id(d=>d.id).distance(d=>Math.max(70,140-d.hit*10)).strength(d=>.1+d.hit*.04))
+  .force('charge',d3.forceManyBody().strength(d=>d.ty==='a'?-1400:-420))
+  .force('x',d3.forceX(W/2-70).strength(.07)).force('y',d3.forceY(H/2).strength(.09))
+  .force('col',d3.forceCollide(d=>Math.max(d.r+8,d.lw*.5)).strength(.9)).stop();
+ for(let i=0;i<400;i++)sim.tick();
+ const clamp=n=>{n.x=Math.max(n.r+6,Math.min(W-n.lw-n.r-8,n.x));n.y=Math.max(n.r+30,Math.min(H-n.r-10,n.y))};nodes.forEach(clamp);
+ for(let it=0;it<300;it++){let mv=0;for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const A=nodes[i],B=nodes[j];
+  const ox=Math.min(A.x+A.r+4+A.lw,B.x+B.r+4+B.lw)-Math.max(A.x-A.r,B.x-B.r),oy=Math.min(A.y+Math.max(A.r,10),B.y+Math.max(B.r,10))-Math.max(A.y-Math.max(A.r,10),B.y-Math.max(B.r,10));
+  if(ox>0&&oy>0){mv=1;const d=(oy/2+.5)*(A.y<B.y?-1:1);A.y+=d;B.y-=d;clamp(A);clamp(B)}}if(!mv)break}
+ const s=d3.select(el);s.selectAll('*').remove();const sel=km.sel&&N.get(km.sel);
+ const nb=sel?new Set(links.filter(l=>l.source.id===sel.id||l.target.id===sel.id).flatMap(l=>[l.source.id,l.target.id])):null;
+ const kc='',cOK=n=>true;
+ const lc=d=>{if(!d.hit)return 'var(--sub)';if(ti>=0)return `var(${TV[ti]})`;const mx=Math.max(...d.th);return `var(${TV[d.th.indexOf(mx)]})`};
+ const on=d=>(!sel||d.source===sel||d.target===sel)&&(!kc||cOK(d.source)||cOK(d.target));
+ const tipL=d=>`<b>${esc(d.source.id)} × ${esc(ks(d.target.id))}</b><br>投稿 ${d.posts.length}件のうち ${esc(thName)}を選んだ ${d.hit}件<br>${ti<0?TH3.map((t,i)=>d.th[i]?esc(t)+' '+d.th[i]+'件':'').filter(Boolean).join('、'):''}<br><span style="opacity:.8">${esc(d.posts.join(' '))}</span>`;
+ // split each reached edge into parallel strands, one per theme (all-themes mode) so mixed themes stay visible
+ const seg=[];const K=2.6;
+ for(const d of links){if(!d.hit){seg.push({d,i:-1,w:.9,off:0});continue}
+  seg.push({d,i:ti<0?-2:ti,w:d.hit*K,off:0})}
+ s.append('g').attr('fill','none').selectAll('line').data(seg.sort((a,b)=>a.w-b.w)).join('line')
+  .each(function(q){const {d}=q,dx=d.target.x-d.source.x,dy=d.target.y-d.source.y,len=Math.hypot(dx,dy)||1,nx=-dy/len*q.off,ny=dx/len*q.off;
+   d3.select(this).attr('x1',d.source.x+nx).attr('y1',d.source.y+ny).attr('x2',d.target.x+nx).attr('y2',d.target.y+ny)})
+  .attr('stroke',q=>q.i<0?'var(--sub)':`var(${TV[q.i]})`).attr('stroke-width',q=>q.w).attr('stroke-dasharray',q=>q.i===-1?'3 3':null)
+  .attr('stroke-opacity',q=>on(q.d)?(q.i===-1?.4:q.i===-2?.55:.8):.05).attr('stroke-linecap','round')
+  .on('mousemove',(ev,q)=>showTip(ev,tipL(q.d))).on('mouseleave',hideTip);
+ const g=s.append('g').selectAll('g').data(nodes).join('g').attr('transform',d=>`translate(${d.x},${d.y})`).style('cursor','pointer').attr('tabindex',0).attr('role','button')
+  .attr('opacity',d=>(!sel||nb.has(d.id))&&cOK(d)?1:.2).attr('aria-label',d=>`${d.id}：投稿${d.n}件、選んだテーマ${d.h}件`)
+  .on('click',(e,d)=>kmSel(d.id)).on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();kmSel(d.id)}})
+  .on('mousemove',(ev,d)=>showTip(ev,`<b>${esc(d.id)}</b>（${d.ty==='a'?'行動':'コンテンツ'}）<br>投稿 ${d.n}件のうち ${esc(thName)}を選んだ ${d.h}件`)).on('mouseleave',hideTip);
+ g.each(function(d){const e=d3.select(this),r=d.r;
+  const inC=ti<0?'var(--all)':`var(${TV[ti]})`,sq=d.ty!=='a',st=sel===d?'var(--accent)':'var(--tx)',sw=sel===d?3:1;
+  const shp=(rr,fill,stroke,w)=>sq?e.append('rect').attr('x',-rr*.886).attr('y',-rr*.886).attr('width',rr*1.772).attr('height',rr*1.772).attr('rx',0).attr('fill',fill).attr('stroke',stroke).attr('stroke-width',w)
+   :e.append('circle').attr('r',rr).attr('fill',fill).attr('stroke',stroke).attr('stroke-width',w);
+  shp(r,'var(--tn)',st,sw);if(d.ri>0)shp(d.ri,inC,'none',0);
+  e.append('text').attr('x',r+6).attr('dy','.35em').attr('font-size',d.ty==='a'?14:12.5).attr('font-weight',d.ty==='a'?700:500).attr('fill','var(--ink)')
+   .attr('paint-order','stroke').attr('stroke','var(--bg)').attr('stroke-width',3.5).attr('stroke-linejoin','round').text(d.lab)});
+ const c=$('kmCard');
+ if(sel){const es=links.filter(l=>l.source===sel||l.target===sel).sort((a,b)=>b.hit-a.hit||b.posts.length-a.posts.length);
+  c.innerHTML=`<h3>${esc(sel.id)}（${sel.ty==='a'?'行動':'コンテンツ'}）</h3><p>投稿 ${sel.n}件のうち ${sel.h}件の投稿者が${esc(thName)}を選んだ</p>
+  <table style="font-size:13px"><thead><tr><th>つながる${sel.ty==='a'?'コンテンツ':'行動'}</th><th class="n">そのテーマ/投稿</th></tr></thead><tbody>${es.map(l=>{const o=l.source===sel?l.target:l.source;return `<tr><td>${esc(o.ty==='a'?o.id:ks(o.id))}</td><td class="n">${l.hit}/${l.posts.length}</td></tr>`}).join('')}</tbody></table>`;$('kmHint').innerHTML='';kmPosts(sel,ti)}
+ else{c.innerHTML='';$('kmPosts').innerHTML='';const top=links.filter(l=>l.hit).sort((a,b)=>b.hit-a.hit||a.posts.length-b.posts.length).slice(0,6);
+  const zero=links.filter(l=>!l.hit).sort((a,b)=>b.posts.length-a.posts.length).slice(0,4);
+  $('kmHint').innerHTML=`<p class="note" style="margin-top:0">点を選択すると、関連する線と組み合わせごとの「そのテーマの件数／投稿数」をここに、該当する投稿をその下に表示します。</p>
+  <p style="font-size:14px;margin:10px 0 4px"><b>${esc(thName)}の太い線</b></p><table style="font-size:13px"><tbody>${top.map(l=>`<tr><td>${esc(l.source.id)} × ${esc(ks(l.target.id))}</td><td class="n">${l.hit}/${l.posts.length}</td></tr>`).join('')||'<tr><td>なし</td></tr>'}</tbody></table>
+  ${zero.length?`<p style="font-size:14px;margin:12px 0 4px"><b>件数はあるのに、このテーマが選ばれていない線</b></p><table style="font-size:13px"><tbody>${zero.map(l=>`<tr><td>${esc(l.source.id)} × ${esc(ks(l.target.id))}</td><td class="n">0/${l.posts.length}</td></tr>`).join('')}</tbody></table>`:''}`}
+}
+
+function kmList(N){const key=[...N.keys()].sort().join('|');if(key===km.listKey)return;km.listKey=key;
+ const it=ty=>[...N.values()].filter(n=>n.ty===ty).sort((a,b)=>b.posts.size-a.posts.size);
+ const box=(ty,el)=>{$(el).innerHTML=it(ty).map(n=>`<label><input type="checkbox" data-id="${esc(n.id)}" ${km.hid.has(n.id)?'':'checked'}>${esc(ty==='a'?short(n.id):ks(n.id))} <span class="note">${n.posts.size}</span></label>`).join('')};
+ box('a','kmPa');box('c','kmPc');}
+$('kmPick').addEventListener('change',e=>{const c=e.target.closest('input[data-id]');if(!c)return;c.checked?km.hid.delete(c.dataset.id):km.hid.add(c.dataset.id);km.sel=null;drawKM()});
+$('kmPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const ty=b.dataset.all||b.dataset.none,el=ty==='a'?'kmPa':'kmPc';
+ for(const c of $(el).querySelectorAll('input[data-id]')){c.checked=!!b.dataset.all;b.dataset.all?km.hid.delete(c.dataset.id):km.hid.add(c.dataset.id)}km.sel=null;drawKM()});
+$('kmTh').onchange=$('kmSrc').onchange=$('kmHit').onchange=$('kmNone').onchange=()=>{km.sel=null;drawKM()};
+const roK=new ResizeObserver(drawKM);roK.observe($('km'));
+const MONO=['料理（屋台の食べもの）','雑貨・アクセサリー','キャラクター・ぬいぐるみ・ミニチュア','お酒','コーヒー・お茶・飲みもの','スイーツ・焼き菓子','野菜・産地の食材','植物・苔（売り物・つくるもの）','ステッカー・ノベルティ','本・ZINE','ゲーム・遊び','アート・作品・展示','ワークショップ（つくる手元）'];
+const mp=DATA.posts.filter(p=>p.tt.some(k=>MONO.includes(k))),hitp=p=>p.t.some(t=>TH3.includes(t));
+const mo=mp.filter(p=>!p.tt.includes('出展者・お店の人')),mh=mp.filter(p=>p.tt.includes('出展者・お店の人'));
+const IDEAS=[
+ ['ワークショップで「会社のイメージ」を伝える','ワークショップの投稿は 8件中 5件が③（会社のイメージ向上）で、ほかの投稿（52件中 6件）より高い割合でした（p=0.004）。社員ブースのワークショップは 3件すべてが③です。素材や技術の背景（すべらない紙など）を、つくる体験の中で社員が伝える形式を増やします。','D037 すべらない紙 メモ帳作れる／D072 オリジナルのドレス／D091 苔庭 親子で'],
+ ['物販は「やってみたい」の入口として設計する','「買う」を含む投稿は 4件すべて、雑貨に言及した投稿は 7件中 6件が①（やってみたい）でした。値札の横に出展者が始めた経緯や次回の出展者募集の案内を置き、「自分もやってみたい」を出展につなげる導線を試行します。','D051 ブルームーミンを発掘／D055 だいこん買いたい'],
+ ['飲食とにぎわいを「交流」の場に','「食べる」を含む投稿は 11件中 7件、イベント全体・企画の投稿は 12件中 8件、写真ににぎわいが写る投稿は 16件中 11件が②（交流できた）でした。飲食ブースの近くに相席できるテーブルや、出展者と話せるカウンターを置き、食事を交流のきっかけにします。','D079 よくばりプレート／D035 ステージではダンスも'],
+ ['企業コラボのブースに「人」と「つくる」を添える','企業ブースの投稿者で③を選んだのは 10件中 1件と、社員ブース（15件中 5件）より少ない傾向です（有意差なし）。企業ブースの投稿は飲食が 6件を占めます。担当社員の紹介や、ワークショップ形式の企画を加えた回と比べます。','企業 ③ 1/10・社員 ③ 5/15（p=0.34）'],
+ ['次回はブースごとに効果を聞く','今回のアンケートは1人1回・単一選択で、どのブースで効果を感じたかは分かりません。スタンプ取得時に1問だけ聞く、または複数選択にすることで、ブースと効果の関係を直接確かめられます。未回答の投稿者（22人）を減らす工夫も必要です。','アンケートに回答した投稿者 57人・未回答 22人']];
+$('ideas').innerHTML=IDEAS.map(([h,p,s])=>`<div class="idea"><b>${esc(h)}</b><p>${esc(p)}</p><small>根拠：${esc(s)}</small></div>`).join('')+`<p class="note" style="grid-column:1/-1;margin:0">いずれも数件〜十数件のデータに基づく仮説です。アンケートは人ごとの回答で、投稿したブースとの関係は間接的です。次回の CULTURE SNACK で、ブース形式を変えた比較検証を行うことを前提としています。</p>`;
+
+/* composition by item */
+{const G={c:p=>[p.c],a:p=>p.a,e:p=>p.e,tt:p=>p.tt,ph:p=>p.ph};
+ $('cmpLeg').innerHTML=T.map(t=>`<span><i class="sw" style="background:${tc(t)}"></i>${t}</span>`).join('');
+ const run=()=>{const g=$('cmpG').value,s=$('cmpS').value,f=G[g],m=new Map();
+  for(const p of DATA.posts)for(const k of f(p)){if(!m.has(k))m.set(k,[]);m.get(k).push(p)}
+  const it=[...m].filter(([k,ps])=>!$('cmpMin').checked||ps.length>=3);
+  const sh=ps=>tcount(ps)[+s]/ps.length;
+  it.sort((x,y)=>s==='n'?(y[1].length-x[1].length):((sh(y[1])-sh(x[1]))||(y[1].length-x[1].length)));
+  const lab=k=>g==='tt'||g==='ph'?ks(k):short(k).replace('（行動の記述なし）','');
+  stackRows($('cmp'),[{label:'全体（基準）',sub:thSub(DATA.posts),ref:true,bars:[{ps:DATA.posts}]},...it.map(([k,ps])=>({label:lab(k),sub:thSub(ps),bars:[{ps}]}))])};
+ $('cmpG').onchange=$('cmpS').onchange=$('cmpMin').onchange=run;run();}
+
+/* supplementary: corporate booths (survey themes) */
+{const C=DATA.corp,GN=['企業ブース','社員ブース','個人・地域ブース'],GP=Object.fromEntries(GN.map(g=>[g,C.groups[g].map(i=>P[i])]));
+ const leg=T.map(t=>`<span><i style="background:${tc(t)}"></i>${esc(t)}</span>`).join('');$('cleg1').innerHTML=leg;$('cleg2').innerHTML=leg;
+ stackRows($('cv1'),GN.map(g=>({label:g,sub:thSub(GP[g]),bars:[{ps:GP[g]}]})));
+ const r3=g=>`${GP[g].filter(p=>p.t[0]===T[2]).length}/${GP[g].length}件`;
+ $('cv1n').textContent=`棒の長さ＝選ばれたテーマの構成比。名前の下の数字は各テーマの件数。③（会社のイメージ向上）は企業ブース ${r3('企業ブース')}、社員ブース ${r3('社員ブース')}、個人・地域ブース ${r3('個人・地域ブース')}。企業ブースと社員ブースの差は有意ではありません（Fisher の正確検定 p=${C.p3.toFixed(2)}）。`;
+ const oth=[...GP['社員ブース'],...GP['個人・地域ブース']];
+ stackRows($('cv2'),[['飲食','飲食'],['物販・展示','物販・展示'],['WS','ワークショップ']].map(([f,l])=>({label:l,bars:[{name:'企業',ps:GP['企業ブース'].filter(p=>p.c.endsWith(f))},{name:'ほか',ps:oth.filter(p=>p.c.endsWith(f))}]})));
+ $('cv2n').textContent=`ほか＝社員ブースと個人・地域ブース。③はワークショップに多く、企業ブースの投稿は飲食が ${GP['企業ブース'].filter(p=>p.c.endsWith('飲食')).length}件を占めます。形式ごとの件数は数件のため、傾向の確認にとどまります。`;
+ const pct=r=>r.denominator?r.numerator/r.denominator:0;
+ const chart=(id,rows)=>{$(id).innerHTML=`<div class="cax"><span></span><div class="cax-t">${[0,.25,.5,.75,1].map(v=>`<i style="left:${v*100}%">${Math.round(v*100)}%</i>`).join('')}</div></div>`+
+   rows.map(rw=>`<div class="crow"><div class="clab">${rw.label}</div><div class="cbars">${rw.bars.map(b=>`<div class="cbar ${b.cls}" data-tip="${esc(`${b.name}：${b.r.numerator}/${b.r.denominator}`)}"><span class="cbn">${b.name}</span><span class="ctr"><i style="width:${pct(b.r)*100}%"></i></span><span class="cbv">${b.r.numerator}/${b.r.denominator}<small>（${Math.round(pct(b.r)*100)}%）</small></span></div>`).join('')}</div></div>`).join('');
+  $(id).querySelectorAll('.cbar').forEach(el=>{el.onmousemove=ev=>showTip(ev,el.dataset.tip);el.onmouseleave=hideTip})};
+ const I2=[['本文に作り手・お店の人',p=>p.tt.includes('出展者・お店の人')],['本文に企業・ブランド名',p=>p.tt.some(k=>k.startsWith('企業・ブランド'))],['話す・応援する・見る・聴く',p=>p.a.some(a=>['話す','応援する','見る・聴く'].includes(a))]];
+ chart('cv3',I2.map(([l,f])=>({label:esc(l),bars:[['企業ブース','cA'],['社員ブース','cB'],['個人・地域ブース','cB']].map(([x,c])=>({name:esc(x.replace('ブース','')),cls:c,r:{numerator:GP[x].filter(f).length,denominator:GP[x].length}}))})));
+}
+}
+
+document.querySelectorAll('button.tg').forEach(b=>b.addEventListener('click',()=>{
+  const body=document.getElementById(b.getAttribute('aria-controls')); const open=!body.classList.contains('open');
+  body.classList.toggle('open',open); b.setAttribute('aria-expanded',open); b.textContent=open?'閉じる －':'表示する ＋';
+}));
+</script>
+<script>
+/* データソースの札 */
+(function(){
+ const F={"stamp": ["mart_action_stamp.csv", "スタンプの取得日時・スポット・取得者。運営の 4 アカウントと開催時間外（11/20 20:00〜11/21 11:00）は除外"], "spot": ["derived/cs2026_stamp_spot_tags.csv", "スタンプのスポットの館・階・エリア・ポイント（1F 10pt、2F 15pt）"], "spotTF": ["derived/cs2026_stamp_spot_tags.csv", "スタンプのスポットのエリア・出展者の種類・体験の形式（AI 分類の案、運営の確認前）"], "drop": ["mart_action_drop.csv", "投稿と投稿者（account_id）。運営の投稿は除外"], "dropC": ["mart_action_drop.csv", "カードの投稿日時・本文（word1〜5）・写真のサムネイル"], "dropT": ["mart_action_drop.csv", "本文（「〜たい」「欲しい」「挑戦し〜」「頑張〜」を拾い、テーマ① の判定に使用）"], "dropTC": ["mart_action_drop.csv", "本文（テーマ① の判定で「〜たい」「欲しい」「挑戦し〜」「頑張〜」を拾う）と、カードの投稿日時・本文（word1〜5）・写真のサムネイル"], "dropWT": ["mart_action_drop.csv", "カードの本文（word1〜5）・投稿日時・公開範囲（全体公開のみ掲載）と、テーマ① の判定で拾う「〜たい」などの表現"], "labels": ["derived/cs2026_post_labels.csv", "12/4 版の全投稿（運営スタッフを含めると 95 件、除外すると 90 件。is_operation_member で切り替え。限定公開・出展者の告知・イベント外も含む）、投稿の場所（運営の確認シートの値）、行動・感情・B面とのふれあい・会社/社員・応援・やってみたいの AI ラベル（運営の確認前）"], "labelsT": ["derived/cs2026_post_labels.csv", "行動と、本文に出てくるもの・写真に写っているもの（AI ラベル、運営の確認前）。テーマ判定にも同じファイルの AI ラベルを使用"], "labelsA": ["derived/cs2026_post_labels.csv", "12/4 版の全投稿（運営スタッフを含めると 95 件、除外すると 90 件。is_operation_member で切り替え。限定公開・出展者の告知・イベント外も含む）、行動・感情・本文に出てくるもの（AI ラベル、運営の確認前）、投稿の場所（運営の確認シートの値）"], "labelsP": ["derived/cs2026_post_labels.csv", "12/4 版の全投稿（運営スタッフを含めると 95 件、除外すると 90 件。is_operation_member で切り替え。限定公開・出展者の告知・イベント外も含む）と、投稿の場所（place_code。運営の確認シートの値）。テーマ判定に使う AI ラベル（運営の確認前）"], "booth": ["derived/cs2026_booth_tags.csv", "ブースの出展者の種類・体験の形式（AI 分類の案、運営の確認前）"], "boothA": ["derived/cs2026_booth_tags.csv", "ブースの館・階・エリア（投稿の場所をエリアに対応づける）"], "persona": ["stg_user_persona_note_expanded.csv", "登録時アンケートの勤務先・住まい（来場者区分）。別のイベントで登録した人は「不明」"], "surveyU": ["survey/CULTURE_SNACK_アンケート分析用_20261124_102000 - 個人情報削除.xlsx", "「カンマ区切り」シートの勤務先・品川区在住（来場者区分）、得られた効果、誰と一緒に利用したか"], "surveyS": ["survey/CULTURE_SNACK_アンケート分析用_20261124_102000 - 個人情報削除.xlsx", "事後アンケート No4「CULTURE SNACK 自体の体験満足度」"], "userAll": ["mart_user_allevent.csv", "アンケート回答者の運営判定（運営の回答を除外）"], "sheet": ["CS2026_DROP投稿×ブース紐づけ（確認用）", "投稿の写真（運営の確認シート。スプレッドシート）"], "surveyT": ["survey/CULTURE_SNACK_アンケート分析用_20261124_102000 - 個人情報削除.xlsx", "特典応募時アンケート No2「得られた効果」（単一選択）。①〜③の選択肢を検証テーマに対応づけ、投稿者の投稿すべてに付与。未回答の投稿者の投稿は除外"]}, S={"hdr": ["surveyT", "labels"], "crit": ["surveyT", "userAll"], "sankey": ["surveyT", "labels", "booth", "dropC"], "tri": ["surveyT", "labelsA", "booth"], "themes": ["surveyT", "labels", "booth", "dropC"], "acts": ["surveyT", "labels"], "net": ["surveyT", "labelsT", "dropC"], "ideas": ["surveyT", "labelsT"], "user": ["surveyU", "drop", "labels", "dropT"], "corp": ["surveyT", "booth", "labels"]}, BASE='3_Data_preparation / culture-snack-2026 /';
+ const tip=document.createElement('div');tip.className='srctip';tip.id='srctip';tip.setAttribute('role','tooltip');document.body.appendChild(tip);
+ const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ let cur=null;
+ function show(el){const k=el.dataset.src;if(!S[k])return;cur=el;
+  tip.innerHTML=`<b>データソース</b><small>${BASE}</small><ul>${S[k].map(f=>`<li><code>${esc(F[f][0])}</code>${esc(F[f][1])}</li>`).join('')}</ul>`;
+  tip.style.display='block';const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.max(12,Math.min(r.left,innerWidth-w-12))+'px';
+  tip.style.top=(r.bottom+8+h>innerHeight&&r.top-8-h>0?r.top-8-h:r.bottom+8)+'px';
+  el.setAttribute('aria-describedby','srctip');el.setAttribute('aria-expanded','true')}
+ function hide(){if(cur){cur.removeAttribute('aria-describedby');cur.setAttribute('aria-expanded','false')}cur=null;tip.style.display='none'}
+ document.querySelectorAll('.srcm').forEach(el=>{
+  el.setAttribute('aria-expanded','false');
+  el.addEventListener('mouseenter',()=>show(el));el.addEventListener('mouseleave',hide);
+  el.addEventListener('focus',()=>show(el));el.addEventListener('blur',hide);
+  el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cur===el?hide():show(el)});
+  el.addEventListener('keydown',e=>{if(e.key==='Escape')hide();if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();cur===el?hide():show(el)}});
+ });
+ addEventListener('scroll',hide,{passive:true});
+})();
+</script>
+<script>
+/* 運営スタッフの切り替え（回遊性分析と同じ設定を共有） */
+(function(){
+ const OPS=(()=>{const m=location.hash.match(/ops=(in|ex)/);if(m)return m[1];try{return sessionStorage.getItem('cs2026ops')||'in'}catch(_){return 'in'}})();
+ const N={in:{posts:60,users:57},ex:{posts:58,users:55}}[OPS];
+ document.getElementById('opsScope').textContent=`図・表は、特典応募時アンケートに回答した投稿者の DROP の投稿 ${N.posts} 件（${N.users} 人${OPS==='in'?'。運営スタッフの投稿 2 件を含む':''}）。未回答の投稿者の投稿は除く。限定公開の 4 件は本文・写真を出さない。見出し・リード文・説明文の数字は「含める」（60件）の値`;
+ document.querySelectorAll('.opsw button[data-ops]').forEach(b=>{
+  b.setAttribute('aria-pressed', String(b.dataset.ops===OPS));
+  b.addEventListener('click',()=>{ if(b.dataset.ops===OPS) return;
+   try{sessionStorage.setItem('cs2026ops',b.dataset.ops)}catch(_){}
+   history.replaceState(null,'',location.pathname+location.search+'#ops='+b.dataset.ops); location.reload(); });
+ });
+})();
+</script>
+</body>
+</html>
