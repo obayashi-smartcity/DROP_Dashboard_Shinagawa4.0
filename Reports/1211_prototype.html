@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1211_prototype</title>
+<meta name="claude:search" content="イベント効果検証の分析ダッシュボード。KPIに届いたかを10点満点の分布と目標で判定し、KPIを選んだ人と選ばなかった人で回ったブースを比べ、介入あり・なしの比較表で白黒をつける。因果の段数の説明と、来年のABテスト設計の案もある。紺の見出しと、強調のマゼンタ・信号色の棒グラフと表で構成。">
+<style>
+:root{color-scheme:light;
+  --navy:#0E3B4A; --navy2:#2F5D6B; --ink:#1F2A30; --sub:#5B6770; --mute:#8A979D;
+  --line:#DDE4E7; --bg:#F6F8F9; --card:#fff;
+  --hl:#BE258D; --hl-soft:#F6E3F0; --gray:#B9C4C9;
+  --good:#2A78D6; --good2:#9EC5F4; --mid:#F5B82E; --bad:#D03B3B; --neutral:#DDE4E7;
+  --more:#0099AE; --more2:#BFE6EC; --less:#E07B39; --less2:#F8DCC8;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;font-size:14px;line-height:1.6}
+header{background:var(--navy);color:#fff;padding:22px 28px 18px}
+header h1{margin:0 0 4px;font-size:21px;letter-spacing:.02em}
+header p{margin:0;color:#C9D7DC;font-size:12.5px}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:4px;padding:6px 20px;overflow-x:auto}
+nav a{color:var(--navy2);text-decoration:none;padding:6px 10px;border-radius:6px;white-space:nowrap;font-size:13px}
+nav a:hover{background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:20px 20px 60px}
+section{margin:0 0 34px}
+h2{color:var(--navy);font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+h2 .no{background:var(--navy);color:#fff;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+.lead{color:var(--sub);margin:0 0 14px}
+h3{color:var(--navy2);font-size:14.5px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:900px){.g2,.g3,.g5{grid-template-columns:1fr}}
+.note{font-size:12px;color:var(--sub)}
+.small{font-size:12px}
+.box{border-radius:8px;padding:10px 12px;font-size:13px;margin-top:10px}
+.box.ok{background:#EAF2FC;border-left:4px solid var(--good)}
+.box.hyp{background:#FEF6E1;border-left:4px solid var(--mid)}
+.box.warn{background:#FBEAEA;border-left:4px solid var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--sub);margin-top:10px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+/* principles */
+.pr{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:900px){.pr{grid-template-columns:1fr}}
+.pr .card{border-top:4px solid var(--navy)}
+.pr b{color:var(--navy);display:block;margin-bottom:4px}
+.pr a{color:var(--navy2);font-size:12px}
+/* KPI tiles */
+.tile .lab{font-size:12px;color:var(--sub)}
+.tile .val{font-size:28px;font-weight:700;color:var(--ink);line-height:1.2}
+.tile .val small{font-size:13px;color:var(--sub);font-weight:400}
+.badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+.b-good{background:var(--good);color:#fff}.b-good2{background:var(--good2);color:#0E3B4A}.b-mid{background:var(--mid);color:#3a2c00}.b-bad{background:var(--bad);color:#fff}.b-na{background:var(--neutral);color:var(--sub)}
+.target{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-top:6px}
+.target input{width:58px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;font-size:12px}
+/* bars */
+.hist{display:flex;align-items:flex-end;gap:6px;height:170px;padding:0 4px;border-bottom:1px solid var(--line)}
+.hist .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.hist .bar{width:100%;border-radius:3px 3px 0 0}
+.hist .n{font-size:11px;color:var(--sub)}
+.hist-x{display:flex;gap:6px;padding:0 4px}.hist-x span{flex:1;text-align:center;font-size:11px;color:var(--sub)}
+.stack{display:flex;height:26px;border-radius:5px;overflow:hidden;margin:6px 0}
+.stack div{display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#fff;white-space:nowrap;overflow:hidden}
+/* tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:1px solid var(--line);background:#fff;color:var(--navy2);padding:7px 14px;border-radius:999px;cursor:pointer;font-size:13px;font-family:inherit}
+.tabs button.on{background:var(--hl);border-color:var(--hl);color:#fff;font-weight:700}
+/* flow */
+.flow{display:flex;align-items:stretch;gap:0;margin-bottom:14px;flex-wrap:wrap}
+.flow .st{flex:1;min-width:200px;background:#fff;border:1px solid var(--line);padding:10px 14px;position:relative}
+.flow .st:first-child{border-radius:10px 0 0 10px}.flow .st:last-child{border-radius:0 10px 10px 0}
+.flow .st h4{margin:0 0 2px;color:var(--navy);font-size:13px}
+.flow .st .big{font-size:18px;font-weight:700}
+.flow .arrow{display:flex;align-items:center;color:var(--mute);font-size:20px;padding:0 4px}
+/* compare rows */
+.cmp{display:grid;grid-template-columns:190px 1fr 82px;gap:4px 10px;align-items:center}
+.cmp .lab{font-size:12.5px}
+.cmp .track{position:relative;height:30px}
+.cmp .b1,.cmp .b0{position:absolute;left:0;height:12px;border-radius:2px}
+.cmp .b1{top:2px;background:var(--hl)}.cmp .b0{top:16px;background:var(--gray)}
+.cmp .t1,.cmp .t0{position:absolute;font-size:11px;line-height:12px}
+.cmp .t1{top:2px;color:var(--hl);font-weight:700}.cmp .t0{top:16px;color:var(--sub)}
+.cmp .diff{font-size:12px;text-align:right}
+.star{font-weight:700}
+/* table */
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--navy2);font-weight:700;background:#FAFBFC;position:sticky;top:0;cursor:pointer;white-space:nowrap}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tblwrap{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.cell-more{background:var(--more);color:#fff;font-weight:700}
+.cell-more2{background:var(--more2)}
+.cell-less{background:var(--less);color:#fff;font-weight:700}
+.cell-less2{background:var(--less2)}
+.cell-thin{background:#FBFBFB;color:var(--mute)}
+.ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--sub);margin-bottom:8px}
+.ctrl select,.ctrl input{font-family:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:5px}
+/* matrix */
+.mx td{text-align:center;padding:8px 6px}
+.mx td.rl{text-align:left}
+.mx .pair{font-size:12px;font-variant-numeric:tabular-nums}
+.mx .d{font-size:13px;font-weight:700}
+.verdict{white-space:nowrap}
+/* chain */
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+.chain .nd{border:1.5px solid var(--navy2);border-radius:8px;padding:6px 10px;background:#fff;font-size:12.5px}
+.chain .nd.hl{border-color:var(--hl);background:var(--hl-soft)}
+.chain .ar{color:var(--mute)}
+.meter{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.meter div{height:100%}
+ol.prop{margin:0;padding-left:20px}ol.prop li{margin-bottom:10px}
+ol.prop b{color:var(--navy)}
+footer{font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:12px}
+footer a{color:var(--navy2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>CULTURE SNACK 2026｜分ける・数える・比べる ダッシュボード</h1>
+  <p style="margin:0 0 6px;color:#fff;font-weight:700">12/11 試作｜木村さん定例（品川分析相談）を受けて</p>
+  <p>品川分析相談（スライド）の3つの考え方に沿って、DROPのスタンプ・投稿と事後アンケート（特典応募時）を見直したものです。集計値だけを入れています（個人の行はありません）。</p>
+</header>
+<nav>
+  <a href="#p0">3つの約束</a><a href="#p1">1. KPIに届いたか</a><a href="#p2">2. なぜ：分ける・数える・比べる</a><a href="#p3">3. 白黒つける</a><a href="#p4">4. 因果は1段まで</a><a href="#p5">5. 来年の設計（案）</a><a href="#p6">データと数え方</a>
+</nav>
+<main>
+
+<section id="p0">
+  <div class="pr">
+    <div class="card"><b>白黒つける検証</b>ABテストのように、介入した人としていない人を比べられる形にする。来場者の負担が増えても聞くべき（木村さん）。<br><a href="#p3">→ 3. 白黒つける</a>／<a href="#p5">5. 来年の設計</a></div>
+    <div class="card"><b>分析は「分ける・数える・比べる」</b>まずKPIに届いたか（10点満点など）。次に「なぜ」：KPIの選択肢を選んだかで人を分け、行ったブースを数えて比べる。<br><a href="#p1">→ 1. KPI</a>／<a href="#p2">2. なぜ</a></div>
+    <div class="card"><b>因果の段階を増やしすぎない</b>サンキー図のように段階が多いと「風が吹けば桶屋が儲かる」になり説得力が落ちる。この画面の比較はすべて「分け方 → 結果」の1段。<br><a href="#p4">→ 4. 因果は1段まで</a></div>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--hl)"></span>注目（選んだ人・介入あり）</span>
+    <span><span class="sw" style="background:var(--gray)"></span>比べる相手</span>
+    <span><span class="sw" style="background:var(--good)"></span>良い・言える ◎</span><span><span class="sw" style="background:var(--good2)"></span>条件付きで言える ○</span>
+    <span><span class="sw" style="background:var(--mid)"></span>普通・傾向 △</span>
+    <span><span class="sw" style="background:var(--bad)"></span>悪い・言えない ×</span>
+    <span><span class="sw" style="background:var(--more)"></span>多い ↑</span>
+    <span><span class="sw" style="background:var(--less)"></span>少ない ↓</span>
+    <span>★ p&lt;0.05 ／ ☆ p&lt;0.10（濃い色は★だけ）</span>
+  </div>
+</section>
+
+<section id="p1">
+  <h2><span class="no">1</span>KPIに届いたか（数える）</h2>
+  <p class="lead">まず「届いたか」だけを見ます。10点満点で聞いているのは「おすすめ度」だけなので、これを主な物差しにしました。目標は仮の値です。入れ替えると判定が変わります。</p>
+  <div class="grid g5" id="tiles"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3>おすすめ度（0〜10点）の分布</h3>
+      <div class="hist" id="hist"></div><div class="hist-x" id="histx"></div>
+      <div class="legend"><span><span class="sw" style="background:var(--good)"></span>9〜10点</span><span><span class="sw" style="background:var(--mid)"></span>7〜8点</span><span><span class="sw" style="background:var(--bad)"></span>0〜6点</span></div>
+    </div>
+    <div class="card">
+      <h3>3つのKPI：どれを選んだか（1つだけ選ぶ設問）</h3>
+      <div id="kpistack"></div>
+      <div class="box hyp">この設問は1つだけ選ぶので、①②③が取り合いになります。「①を選ばなかった人」は「①を感じなかった人」ではなく「②や③の方を選んだ人」です。また事前に同じ設問がないので、「上がった」は言えません（→ <a href="#p5">5. 来年の設計</a>）。</div>
+      <h3 style="margin-top:14px">ほかの事後の設問</h3>
+      <div id="q34"></div>
+    </div>
+  </div>
+</section>
+
+<section id="p2">
+  <h2><span class="no">2</span>なぜ：分ける → 数える → 比べる</h2>
+  <p class="lead">KPIを1つ選び、それを選んだ人／選ばなかった人に<b>分け</b>、行ったブースを<b>数え</b>、2つのグループで<b>比べ</b>ます。スタンプの記録とつながる回答者だけで数えます。</p>
+  <div class="tabs" id="ktabs"></div>
+  <div class="flow" id="flow"></div>
+  <div class="grid g2">
+    <div class="card"><h3>回った量（1人あたりの数）</h3><div class="cmp" id="means"></div><p class="note" style="margin-top:8px">上の棒＝選んだ人、下の棒＝選ばなかった人。★☆はマン・ホイットニーの検定。</p></div>
+    <div class="card"><h3>回り方（あてはまる人の割合）</h3><div class="cmp" id="shares"></div><p class="note" style="margin-top:8px">★☆はフィッシャーの正確検定。</p></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>ブースごと：行った人の割合</h3>
+    <div class="ctrl">
+      <label>出展の区分 <select id="fgroup"><option value="">すべて</option><option>社員ブース</option><option>企業ブース</option><option>その他の出展</option></select></label>
+      <label>エリア <select id="farea"><option value="">すべて</option></select></label>
+      <label><input type="checkbox" id="fmin" checked> 行った人が5人以上のブースだけ</label>
+      <span>見出しを押すと並べ替え</span>
+    </div>
+    <div class="tblwrap"><table id="btbl"><thead><tr>
+      <th data-k="label">ブース</th><th data-k="group">区分</th><th data-k="area">エリア</th>
+      <th data-k="v1" class="num">選んだ人</th><th data-k="v0" class="num">選ばなかった人</th><th data-k="d" class="num">差（ポイント）</th><th data-k="p" class="num">p</th>
+    </tr></thead><tbody></tbody></table></div>
+    <p class="note">行った人が少ないブースは、1〜2人の違いで差が大きく見えます。5人未満は薄い字の参考値です。ブースを60ほど試しているので、偶然でも★が2〜3個つきます。</p>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>エリア：行った人の割合</h3><div class="cmp" id="areas"></div></div>
+    <div class="card"><h3>だれと来たか（アンケート回答者58人で数える）</h3><div class="cmp" id="with"></div></div>
+    <div class="card"><h3>何で知ったか（アンケート回答者58人で数える）</h3><div class="cmp" id="media"></div></div>
+  </div>
+  <div id="say"></div>
+</section>
+
+<section id="p3">
+  <h2><span class="no">3</span>白黒つける：介入あり／なしで比べる</h2>
+  <p class="lead">今年の会場で「介入」に近い体験を6つ取り上げ、触れた人と触れなかった人でKPIを比べました。比べるのは「介入 → KPI」の1段だけです。</p>
+  <div class="card">
+    <div class="tblwrap" style="max-height:none"><table class="mx" id="mx"></table></div>
+    <p class="note">セル：上＝あり／なし、下＝差（ポイント。おすすめ平均は点）。青緑＝ありの方が多い、オレンジ＝少ない。濃い色は★（p&lt;0.05）だけ。片方が5人未満の組は「比べられない」。</p>
+  </div>
+  <div class="grid g3" style="margin-top:14px" id="p3box"></div>
+</section>
+
+<section id="p4">
+  <h2><span class="no">4</span>因果は1段まで</h2>
+  <p class="lead">段階を足すほど、一つひとつは「ありそう」でも、全部がつながる確からしさは小さくなります。</p>
+  <div class="grid g2">
+    <div class="card">
+      <h3>この画面で使う形（1段）</h3>
+      <div class="chain"><span class="nd hl">分け方（介入あり／なし・選んだか）</span><span class="ar">→</span><span class="nd">結果（KPI・回ったブース）</span></div>
+      <div class="chain"><span class="nd hl">社員ブースに寄った</span><span class="ar">→</span><span class="nd">①「やってみたい」を選んだ割合</span></div>
+      <h3 style="margin-top:14px">避ける形（風が吹けば桶屋）</h3>
+      <div class="chain" id="badchain"></div>
+    </div>
+    <div class="card">
+      <h3>段が増えると説得力がどう落ちるか</h3>
+      <div class="ctrl">
+        <label>1つの矢印の確からしさ <input type="range" id="pstep" min="50" max="95" value="70" step="5"> <b id="pstepv">70%</b></label>
+      </div>
+      <div id="chainmeter"></div>
+      <p class="note">例：矢印1本ごとに7割の確からしさでも、5本つなぐと全体は2割を切ります。報告では「介入 → KPI」を1本ずつ示し、間の段は事例（投稿の言葉など）で補う形にします。</p>
+    </div>
+  </div>
+</section>
+
+<section id="p5">
+  <h2><span class="no">5</span>来年、白黒つけるための設計（案）</h2>
+  <p class="lead">今年のデータで「比べられない」ところが出たのは、分析ではなく取り方の問題です。来場者の負担が少し増えても、次の4つを入れれば白黒がつきます。</p>
+  <div class="grid g2">
+    <div class="card"><ol class="prop" id="props"></ol></div>
+    <div class="card">
+      <h3>何人いれば白黒つくか（1グループあたり）</h3>
+      <div id="ss"></div>
+      <div class="box ok">10点満点で聞けば、「選んだ／選ばない」の2択より少ない人数で差を見分けられます。今年の回答者（58人）でも、10点満点の事前・事後なら1点の差は見えるくらいの人数です。</div>
+      <p class="note">有意水準5%・検出力80%で計算。標準偏差は今年のおすすめ度の値（<span id="sdv"></span>点）を使用。事前・事後を同じ人で比べるともっと少なくて済みます。</p>
+    </div>
+  </div>
+</section>
+
+<section id="p6">
+  <footer class="card">
+    <h3>データと数え方</h3>
+    <ul class="small" id="meta"></ul>
+  </footer>
+</section>
+</main>
+
+<script>
+const DATA = {"meta": {"n_resp": 58, "n_resp_stamp": 50, "n_no_stamp": 8, "n_no_stamp_trouble": 5, "n_no_stamp_other": 3, "trouble_reg_times": ["18:46", "19:06", "19:06", "19:06", "19:35"], "n_stamp_users": 78, "n_op": 4, "n_stamps_used": 373, "n_stamps_dedup": 373}, "step1": {"n": 58, "q5_dist": {"0": 0, "1": 0, "2": 0, "3": 0, "4": 1, "5": 2, "6": 3, "7": 7, "8": 18, "9": 6, "10": 21}, "q5_mean": 8.43, "q5_top": 46.6, "q5_mid": 43.1, "q5_low": 10.3, "nps": 36.2, "kpi": {"k1": 23, "k2": 21, "k3": 11, "other": 3}, "q3": {"とても高まった": 31, "やや高まった": 23, "どちらでもない": 4, "あまり高まらなかった": 0, "全く高まらなかった": 0}, "q4": {"とても高まった": 40, "やや高まった": 17, "どちらでもない": 1, "あまり高まらなかった": 0, "全く高まらなかった": 0}, "q5_by_kpi": {"k1": {"n": 23, "mean": 8.87, "top": 52.2}, "k2": {"n": 21, "mean": 8.29, "top": 42.9}, "k3": {"n": 11, "mean": 8.09, "top": 54.5}, "other": {"n": 3, "mean": 7.33, "top": 0.0}}}, "step2": {"k1": {"n1": 21, "n0": 29, "means": [{"key": "n_booth", "label": "1Fのブースの数", "v1": 2.67, "v0": 2.48, "p": 0.6114565089947452}, {"key": "n_staff", "label": "うち 社員ブース", "v1": 1.05, "v0": 1.0, "p": 0.4588738258166707}, {"key": "n_corp", "label": "うち 企業コラボのブース", "v1": 0.52, "v0": 0.72, "p": 0.4419725215123286}, {"key": "n_other", "label": "うち 個人・地域の出展", "v1": 1.1, "v0": 0.76, "p": 0.8461824205600484}, {"key": "n_2f", "label": "2Fの台（WS・ステージ）", "v1": 1.81, "v0": 1.83, "p": 0.9745373696843269}, {"key": "n_area", "label": "回ったエリアの数", "v1": 2.62, "v0": 2.83, "p": 0.3902275929803485}], "shares": [{"label": "社員ブースに1つ以上寄った", "c1": 13, "c0": 12, "v1": 61.9, "v0": 41.4, "p": 0.2515903932253739}, {"label": "企業コラボのブースに寄った", "c1": 8, "c0": 14, "v1": 38.1, "v0": 48.3, "p": 0.5689932758579204}, {"label": "2Fの台に行った", "c1": 15, "c0": 23, "v1": 71.4, "v0": 79.3, "p": 0.7383821787606442}, {"label": "50ptに届いた", "c1": 21, "c0": 27, "v1": 100.0, "v0": 93.1, "p": 0.5028571428571429}, {"label": "DROPに投稿した", "c1": 21, "c0": 27, "v1": 100.0, "v0": 93.1, "p": 0.5028571428571429}, {"label": "DROPのブースから回り始めた", "c1": 7, "c0": 21, "v1": 33.3, "v0": 72.4, "p": 0.009353187048898601}], "booths": [{"no": "207", "label": "207 港区エシカルコミュニティ", "group": "社員ブース", "area": "②TERRACE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.4, "p": 1.0}, {"no": "208", "label": "208 山形よしだ桐箱店", "group": "その他の出展", "area": "②TERRACE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.4, "p": 1.0}, {"no": "209", "label": "209 府中を盛り上げる濱口造園", "group": "社員ブース", "area": "②TERRACE", "c1": 4, "c0": 0, "v1": 19.0, "v0": 0.0, "p": 0.025987841945288758}, {"no": "213", "label": "213 さっぱいしー！を徳島神山から全国へ！", "group": "社員ブース", "area": "②TERRACE", "c1": 0, "c0": 2, "v1": 0.0, "v0": 6.9, "p": 0.5028571428571429}, {"no": "301", "label": "301 小川珈琲株式会社 from ニュウマン高輪MIMURE／OGAWA COFFEE LABORATORY 高輪", "group": "企業ブース", "area": "③COMMONS", "c1": 1, "c0": 1, "v1": 4.8, "v0": 3.4, "p": 1.0}, {"no": "302", "label": "302 株式会社STABLES from ニュウマン高輪MIMURE／sakejump takanawa", "group": "企業ブース", "area": "③COMMONS", "c1": 2, "c0": 2, "v1": 9.5, "v0": 6.9, "p": 1.0}, {"no": "303", "label": "303 日本新聞インキ株式会社／よしなに商店", "group": "企業ブース", "area": "③COMMONS", "c1": 0, "c0": 3, "v1": 0.0, "v0": 10.3, "p": 0.25428571428571434}, {"no": "304", "label": "304 コクヨ株式会社／ヨコク研究所", "group": "企業ブース", "area": "③COMMONS", "c1": 5, "c0": 7, "v1": 23.8, "v0": 24.1, "p": 1.0}, {"no": "305", "label": "305・306 京浜急行電鉄株式会社／みうらストアby「これも京急！？」", "group": "企業ブース", "area": "③COMMONS", "c1": 3, "c0": 8, "v1": 14.3, "v0": 27.6, "p": 0.31863389268010844}, {"no": "401", "label": "401 PARERGO®｜パレルゴ", "group": "社員ブース", "area": "③COMMONS", "c1": 5, "c0": 3, "v1": 23.8, "v0": 10.3, "p": 0.25523563844455355}, {"no": "402", "label": "402 sawahara", "group": "その他の出展", "area": "③COMMONS", "c1": 2, "c0": 0, "v1": 9.5, "v0": 0.0, "p": 0.17142857142857143}, {"no": "403", "label": "403 マサノノザッカ", "group": "社員ブース", "area": "③COMMONS", "c1": 1, "c0": 4, "v1": 4.8, "v0": 13.8, "p": 0.3829787234042554}, {"no": "404", "label": "404 ココ、置クヨ。", "group": "社員ブース", "area": "③COMMONS", "c1": 1, "c0": 2, "v1": 4.8, "v0": 6.9, "p": 1.0}, {"no": "405", "label": "405 CRATEs", "group": "社員ブース", "area": "③COMMONS", "c1": 1, "c0": 2, "v1": 4.8, "v0": 6.9, "p": 1.0}, {"no": "408", "label": "408 Mädchen", "group": "その他の出展", "area": "③COMMONS", "c1": 1, "c0": 0, "v1": 4.8, "v0": 0.0, "p": 0.42}, {"no": "410", "label": "410 La capi et Le Lien", "group": "その他の出展", "area": "③COMMONS", "c1": 2, "c0": 0, "v1": 9.5, "v0": 0.0, "p": 0.17142857142857143}, {"no": "411", "label": "411 cococaRa", "group": "その他の出展", "area": "③COMMONS", "c1": 3, "c0": 2, "v1": 14.3, "v0": 6.9, "p": 0.6378353376503239}, {"no": "412", "label": "412 よもぎ蒸しサロンselect", "group": "その他の出展", "area": "③COMMONS", "c1": 3, "c0": 0, "v1": 14.3, "v0": 0.0, "p": 0.06785714285714287}, {"no": "413", "label": "413 勝手にアーカイ部", "group": "社員ブース", "area": "③COMMONS", "c1": 2, "c0": 1, "v1": 9.5, "v0": 3.4, "p": 0.5650000000000002}, {"no": "414", "label": "414 petit bonheur 7", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 2, "v1": 0.0, "v0": 6.9, "p": 0.5028571428571429}, {"no": "416", "label": "416 オクルコトバ", "group": "社員ブース", "area": "③COMMONS", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.4, "p": 1.0}, {"no": "417", "label": "417 『覗く』街を見るZINE", "group": "その他の出展", "area": "③COMMONS", "c1": 2, "c0": 3, "v1": 9.5, "v0": 10.3, "p": 1.0}, {"no": "418", "label": "418 ねこだもん", "group": "社員ブース", "area": "③COMMONS", "c1": 1, "c0": 4, "v1": 4.8, "v0": 13.8, "p": 0.3829787234042554}, {"no": "419", "label": "419 DOG CAT FISH", "group": "社員ブース", "area": "③COMMONS", "c1": 4, "c0": 2, "v1": 19.0, "v0": 6.9, "p": 0.2233580018501388}, {"no": "420", "label": "420 占いの館・艶々館", "group": "社員ブース", "area": "③COMMONS", "c1": 1, "c0": 0, "v1": 4.8, "v0": 0.0, "p": 0.42}, {"no": "421", "label": "421 よりみちこみち", "group": "その他の出展", "area": "③COMMONS", "c1": 1, "c0": 0, "v1": 4.8, "v0": 0.0, "p": 0.42}, {"no": "501", "label": "501 JAM gravity", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 0, "v1": 4.8, "v0": 0.0, "p": 0.42}, {"no": "504", "label": "504 金春湯・すえひろ湯", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.4, "p": 1.0}, {"no": "505", "label": "505 占い処天観屋", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 3, "v1": 4.8, "v0": 10.3, "p": 0.6297872340425532}, {"no": "506", "label": "506 インテリアショップ アンダイ", "group": "社員ブース", "area": "④PARKSIDE", "c1": 1, "c0": 3, "v1": 4.8, "v0": 10.3, "p": 0.6297872340425532}, {"no": "509", "label": "509 elama koris", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 2, "v1": 0.0, "v0": 6.9, "p": 0.5028571428571429}, {"no": "510", "label": "510 松浦家具工房", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.4, "p": 1.0}, {"no": "511", "label": "511 アトリエはっち", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 2, "v1": 4.8, "v0": 6.9, "p": 1.0}, {"no": "512", "label": "512 あみあみの会", "group": "社員ブース", "area": "④PARKSIDE", "c1": 0, "c0": 2, "v1": 0.0, "v0": 6.9, "p": 0.5028571428571429}, {"no": "513", "label": "513 amiami ramune", "group": "社員ブース", "area": "④PARKSIDE", "c1": 1, "c0": 1, "v1": 4.8, "v0": 3.4, "p": 1.0}, {"no": "516", "label": "516 harmonie", "group": "社員ブース", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.4, "p": 1.0}, {"no": "519", "label": "519 glutenfree365days", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 0, "v1": 4.8, "v0": 0.0, "p": 0.42}, {"no": "520", "label": "520 駄菓子屋こども商店", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 0, "v1": 4.8, "v0": 0.0, "p": 0.42}, {"no": "521", "label": "521 焼きドーナッツ専門店 Smiley-Smiley", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 1, "v1": 4.8, "v0": 3.4, "p": 1.0}, {"no": "522", "label": "522 品川で「つながる」地域の特産展／金谷貴央", "group": "その他の出展", "area": "④PARKSIDE", "c1": 2, "c0": 3, "v1": 9.5, "v0": 10.3, "p": 1.0}, {"no": "525", "label": "525 my lovely escape", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 1, "v1": 4.8, "v0": 3.4, "p": 1.0}], "areas": [{"label": "②TERRACE", "c1": 4, "c0": 3, "v1": 19.0, "v0": 10.3, "p": 0.43407198721722307}, {"label": "③COMMONS", "c1": 19, "c0": 28, "v1": 90.5, "v0": 96.6, "p": 0.565}, {"label": "④PARKSIDE", "c1": 5, "c0": 12, "v1": 23.8, "v0": 41.4, "p": 0.23776467255788045}, {"label": "⑤HALL［CORE］", "c1": 12, "c0": 19, "v1": 57.1, "v0": 65.5, "p": 0.5699965069617258}, {"label": "⑥OPEN LAB.", "c1": 15, "c0": 20, "v1": 71.4, "v0": 69.0, "p": 1.0}], "with": {"n1": 23, "n0": 35, "rows": [{"label": "家族", "c1": 4, "c0": 13, "v1": 17.4, "v0": 37.1, "p": 0.1442362333365293}, {"label": "一人", "c1": 10, "c0": 7, "v1": 43.5, "v0": 20.0, "p": 0.0780602874329765}, {"label": "友人・恋人", "c1": 2, "c0": 10, "v1": 8.7, "v0": 28.6, "p": 0.09938046220430502}, {"label": "同僚", "c1": 6, "c0": 5, "v1": 26.1, "v0": 14.3, "p": 0.3155443473304652}, {"label": "その他", "c1": 1, "c0": 0, "v1": 4.3, "v0": 0.0, "p": 0.396551724137931}]}, "media": {"n1": 23, "n0": 35, "rows": [{"label": "出展者一覧", "c1": 11, "c0": 5, "v1": 47.8, "v0": 14.3, "p": 0.007459672255313637}, {"label": "社内告知", "c1": 3, "c0": 10, "v1": 13.0, "v0": 28.6, "p": 0.2096749924479661}, {"label": "会場マップ", "c1": 2, "c0": 11, "v1": 8.7, "v0": 31.4, "p": 0.056203844513483356}, {"label": "その他", "c1": 4, "c0": 5, "v1": 17.4, "v0": 14.3, "p": 1.0}, {"label": "フライヤー", "c1": 3, "c0": 4, "v1": 13.0, "v0": 11.4, "p": 1.0}]}}, "k2": {"n1": 17, "n0": 33, "means": [{"key": "n_booth", "label": "1Fのブースの数", "v1": 2.82, "v0": 2.42, "p": 0.8355713354315701}, {"key": "n_staff", "label": "うち 社員ブース", "v1": 1.29, "v0": 0.88, "p": 0.52253558857506}, {"key": "n_corp", "label": "うち 企業コラボのブース", "v1": 0.71, "v0": 0.61, "p": 0.7016254131650416}, {"key": "n_other", "label": "うち 個人・地域の出展", "v1": 0.82, "v0": 0.94, "p": 1.0}, {"key": "n_2f", "label": "2Fの台（WS・ステージ）", "v1": 1.88, "v0": 1.79, "p": 0.8679383692824636}, {"key": "n_area", "label": "回ったエリアの数", "v1": 2.88, "v0": 2.67, "p": 0.5301296803772624}], "shares": [{"label": "社員ブースに1つ以上寄った", "c1": 9, "c0": 16, "v1": 52.9, "v0": 48.5, "p": 1.0}, {"label": "企業コラボのブースに寄った", "c1": 8, "c0": 14, "v1": 47.1, "v0": 42.4, "p": 0.7727245409218835}, {"label": "2Fの台に行った", "c1": 14, "c0": 24, "v1": 82.4, "v0": 72.7, "p": 0.5100502862647849}, {"label": "50ptに届いた", "c1": 17, "c0": 31, "v1": 100.0, "v0": 93.9, "p": 0.5420408163265307}, {"label": "DROPに投稿した", "c1": 15, "c0": 33, "v1": 88.2, "v0": 100.0, "p": 0.11102040816326532}, {"label": "DROPのブースから回り始めた", "c1": 12, "c0": 16, "v1": 70.6, "v0": 48.5, "p": 0.22873148635811413}], "booths": [{"no": "207", "label": "207 港区エシカルコミュニティ", "group": "社員ブース", "area": "②TERRACE", "c1": 1, "c0": 0, "v1": 5.9, "v0": 0.0, "p": 0.34}, {"no": "208", "label": "208 山形よしだ桐箱店", "group": "その他の出展", "area": "②TERRACE", "c1": 1, "c0": 0, "v1": 5.9, "v0": 0.0, "p": 0.34}, {"no": "209", "label": "209 府中を盛り上げる濱口造園", "group": "社員ブース", "area": "②TERRACE", "c1": 0, "c0": 4, "v1": 0.0, "v0": 12.1, "p": 0.2854537559704734}, {"no": "213", "label": "213 さっぱいしー！を徳島神山から全国へ！", "group": "社員ブース", "area": "②TERRACE", "c1": 2, "c0": 0, "v1": 11.8, "v0": 0.0, "p": 0.11102040816326533}, {"no": "301", "label": "301 小川珈琲株式会社 from ニュウマン高輪MIMURE／OGAWA COFFEE LABORATORY 高輪", "group": "企業ブース", "area": "③COMMONS", "c1": 0, "c0": 2, "v1": 0.0, "v0": 6.1, "p": 0.5420408163265307}, {"no": "302", "label": "302 株式会社STABLES from ニュウマン高輪MIMURE／sakejump takanawa", "group": "企業ブース", "area": "③COMMONS", "c1": 1, "c0": 3, "v1": 5.9, "v0": 9.1, "p": 1.0}, {"no": "303", "label": "303 日本新聞インキ株式会社／よしなに商店", "group": "企業ブース", "area": "③COMMONS", "c1": 3, "c0": 0, "v1": 17.6, "v0": 0.0, "p": 0.034693877551020415}, {"no": "304", "label": "304 コクヨ株式会社／ヨコク研究所", "group": "企業ブース", "area": "③COMMONS", "c1": 3, "c0": 9, "v1": 17.6, "v0": 27.3, "p": 0.5100502862647849}, {"no": "305", "label": "305・306 京浜急行電鉄株式会社／みうらストアby「これも京急！？」", "group": "企業ブース", "area": "③COMMONS", "c1": 5, "c0": 6, "v1": 29.4, "v0": 18.2, "p": 0.47505387814084094}, {"no": "401", "label": "401 PARERGO®｜パレルゴ", "group": "社員ブース", "area": "③COMMONS", "c1": 3, "c0": 5, "v1": 17.6, "v0": 15.2, "p": 1.0}, {"no": "402", "label": "402 sawahara", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 2, "v1": 0.0, "v0": 6.1, "p": 0.5420408163265307}, {"no": "403", "label": "403 マサノノザッカ", "group": "社員ブース", "area": "③COMMONS", "c1": 4, "c0": 1, "v1": 23.5, "v0": 3.0, "p": 0.03998942777851196}, {"no": "404", "label": "404 ココ、置クヨ。", "group": "社員ブース", "area": "③COMMONS", "c1": 0, "c0": 3, "v1": 0.0, "v0": 9.1, "p": 0.5420408163265307}, {"no": "405", "label": "405 CRATEs", "group": "社員ブース", "area": "③COMMONS", "c1": 2, "c0": 1, "v1": 11.8, "v0": 3.0, "p": 0.26367346938775515}, {"no": "408", "label": "408 Mädchen", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.0, "p": 1.0}, {"no": "410", "label": "410 La capi et Le Lien", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 2, "v1": 0.0, "v0": 6.1, "p": 0.5420408163265307}, {"no": "411", "label": "411 cococaRa", "group": "その他の出展", "area": "③COMMONS", "c1": 2, "c0": 3, "v1": 11.8, "v0": 9.1, "p": 1.0}, {"no": "412", "label": "412 よもぎ蒸しサロンselect", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 3, "v1": 0.0, "v0": 9.1, "p": 0.5420408163265307}, {"no": "413", "label": "413 勝手にアーカイ部", "group": "社員ブース", "area": "③COMMONS", "c1": 1, "c0": 2, "v1": 5.9, "v0": 6.1, "p": 1.0}, {"no": "414", "label": "414 petit bonheur 7", "group": "その他の出展", "area": "③COMMONS", "c1": 1, "c0": 1, "v1": 5.9, "v0": 3.0, "p": 1.0}, {"no": "416", "label": "416 オクルコトバ", "group": "社員ブース", "area": "③COMMONS", "c1": 1, "c0": 0, "v1": 5.9, "v0": 0.0, "p": 0.34}, {"no": "417", "label": "417 『覗く』街を見るZINE", "group": "その他の出展", "area": "③COMMONS", "c1": 3, "c0": 2, "v1": 17.6, "v0": 6.1, "p": 0.3214634975174158}, {"no": "418", "label": "418 ねこだもん", "group": "社員ブース", "area": "③COMMONS", "c1": 3, "c0": 2, "v1": 17.6, "v0": 6.1, "p": 0.3214634975174158}, {"no": "419", "label": "419 DOG CAT FISH", "group": "社員ブース", "area": "③COMMONS", "c1": 2, "c0": 4, "v1": 11.8, "v0": 12.1, "p": 1.0}, {"no": "420", "label": "420 占いの館・艶々館", "group": "社員ブース", "area": "③COMMONS", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.0, "p": 1.0}, {"no": "421", "label": "421 よりみちこみち", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.0, "p": 1.0}, {"no": "501", "label": "501 JAM gravity", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.0, "p": 1.0}, {"no": "504", "label": "504 金春湯・すえひろ湯", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 0, "v1": 5.9, "v0": 0.0, "p": 0.34}, {"no": "505", "label": "505 占い処天観屋", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 4, "v1": 0.0, "v0": 12.1, "p": 0.2854537559704734}, {"no": "506", "label": "506 インテリアショップ アンダイ", "group": "社員ブース", "area": "④PARKSIDE", "c1": 2, "c0": 2, "v1": 11.8, "v0": 6.1, "p": 0.597255753365176}, {"no": "509", "label": "509 elama koris", "group": "その他の出展", "area": "④PARKSIDE", "c1": 2, "c0": 0, "v1": 11.8, "v0": 0.0, "p": 0.11102040816326533}, {"no": "510", "label": "510 松浦家具工房", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 0, "v1": 5.9, "v0": 0.0, "p": 0.34}, {"no": "511", "label": "511 アトリエはっち", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 3, "v1": 0.0, "v0": 9.1, "p": 0.5420408163265307}, {"no": "512", "label": "512 あみあみの会", "group": "社員ブース", "area": "④PARKSIDE", "c1": 0, "c0": 2, "v1": 0.0, "v0": 6.1, "p": 0.5420408163265307}, {"no": "513", "label": "513 amiami ramune", "group": "社員ブース", "area": "④PARKSIDE", "c1": 0, "c0": 2, "v1": 0.0, "v0": 6.1, "p": 0.5420408163265307}, {"no": "516", "label": "516 harmonie", "group": "社員ブース", "area": "④PARKSIDE", "c1": 1, "c0": 0, "v1": 5.9, "v0": 0.0, "p": 0.34}, {"no": "519", "label": "519 glutenfree365days", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.0, "p": 1.0}, {"no": "520", "label": "520 駄菓子屋こども商店", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 3.0, "p": 1.0}, {"no": "521", "label": "521 焼きドーナッツ専門店 Smiley-Smiley", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 1, "v1": 5.9, "v0": 3.0, "p": 1.0}, {"no": "522", "label": "522 品川で「つながる」地域の特産展／金谷貴央", "group": "その他の出展", "area": "④PARKSIDE", "c1": 2, "c0": 3, "v1": 11.8, "v0": 9.1, "p": 1.0}, {"no": "525", "label": "525 my lovely escape", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 2, "v1": 0.0, "v0": 6.1, "p": 0.5420408163265307}], "areas": [{"label": "②TERRACE", "c1": 3, "c0": 4, "v1": 17.6, "v0": 12.1, "p": 0.6768494779965641}, {"label": "③COMMONS", "c1": 16, "c0": 31, "v1": 94.1, "v0": 93.9, "p": 1.0}, {"label": "④PARKSIDE", "c1": 6, "c0": 11, "v1": 35.3, "v0": 33.3, "p": 1.0}, {"label": "⑤HALL［CORE］", "c1": 12, "c0": 19, "v1": 70.6, "v0": 57.6, "p": 0.5397611932497377}, {"label": "⑥OPEN LAB.", "c1": 12, "c0": 23, "v1": 70.6, "v0": 69.7, "p": 1.0}], "with": {"n1": 21, "n0": 37, "rows": [{"label": "家族", "c1": 7, "c0": 10, "v1": 33.3, "v0": 27.0, "p": 0.7651450138229036}, {"label": "一人", "c1": 3, "c0": 14, "v1": 14.3, "v0": 37.8, "p": 0.07577409688501968}, {"label": "友人・恋人", "c1": 8, "c0": 4, "v1": 38.1, "v0": 10.8, "p": 0.019986738694886586}, {"label": "同僚", "c1": 3, "c0": 8, "v1": 14.3, "v0": 21.6, "p": 0.7293786239784937}, {"label": "その他", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.7, "p": 1.0}]}, "media": {"n1": 21, "n0": 37, "rows": [{"label": "出展者一覧", "c1": 4, "c0": 12, "v1": 19.0, "v0": 32.4, "p": 0.3651130730819431}, {"label": "社内告知", "c1": 6, "c0": 7, "v1": 28.6, "v0": 18.9, "p": 0.515084546388846}, {"label": "会場マップ", "c1": 8, "c0": 5, "v1": 38.1, "v0": 13.5, "p": 0.0486644016772126}, {"label": "その他", "c1": 1, "c0": 8, "v1": 4.8, "v0": 21.6, "p": 0.13541984502502255}, {"label": "フライヤー", "c1": 2, "c0": 5, "v1": 9.5, "v0": 13.5, "p": 1.0}]}}, "k3": {"n1": 9, "n0": 41, "means": [{"key": "n_booth", "label": "1Fのブースの数", "v1": 2.22, "v0": 2.63, "p": 0.7010602433311304}, {"key": "n_staff", "label": "うち 社員ブース", "v1": 0.78, "v0": 1.07, "p": 0.46290861600556765}, {"key": "n_corp", "label": "うち 企業コラボのブース", "v1": 0.78, "v0": 0.61, "p": 0.8974868014840879}, {"key": "n_other", "label": "うち 個人・地域の出展", "v1": 0.67, "v0": 0.95, "p": 0.9558344049980821}, {"key": "n_2f", "label": "2Fの台（WS・ステージ）", "v1": 1.56, "v0": 1.88, "p": 0.5385093196534567}, {"key": "n_area", "label": "回ったエリアの数", "v1": 2.67, "v0": 2.76, "p": 1.0}], "shares": [{"label": "社員ブースに1つ以上寄った", "c1": 3, "c0": 22, "v1": 33.3, "v0": 53.7, "p": 0.4634904926839613}, {"label": "企業コラボのブースに寄った", "c1": 4, "c0": 18, "v1": 44.4, "v0": 43.9, "p": 1.0}, {"label": "2Fの台に行った", "c1": 6, "c0": 32, "v1": 66.7, "v0": 78.0, "p": 0.667547819764698}, {"label": "50ptに届いた", "c1": 8, "c0": 40, "v1": 88.9, "v0": 97.6, "p": 0.33061224489795926}, {"label": "DROPに投稿した", "c1": 9, "c0": 39, "v1": 100.0, "v0": 95.1, "p": 1.0}, {"label": "DROPのブースから回り始めた", "c1": 7, "c0": 21, "v1": 77.8, "v0": 51.2, "p": 0.26628014542951195}], "booths": [{"no": "207", "label": "207 港区エシカルコミュニティ", "group": "社員ブース", "area": "②TERRACE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "208", "label": "208 山形よしだ桐箱店", "group": "その他の出展", "area": "②TERRACE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "209", "label": "209 府中を盛り上げる濱口造園", "group": "社員ブース", "area": "②TERRACE", "c1": 0, "c0": 4, "v1": 0.0, "v0": 9.8, "p": 1.0}, {"no": "213", "label": "213 さっぱいしー！を徳島神山から全国へ！", "group": "社員ブース", "area": "②TERRACE", "c1": 0, "c0": 2, "v1": 0.0, "v0": 4.9, "p": 1.0}, {"no": "301", "label": "301 小川珈琲株式会社 from ニュウマン高輪MIMURE／OGAWA COFFEE LABORATORY 高輪", "group": "企業ブース", "area": "③COMMONS", "c1": 1, "c0": 1, "v1": 11.1, "v0": 2.4, "p": 0.33061224489795926}, {"no": "302", "label": "302 株式会社STABLES from ニュウマン高輪MIMURE／sakejump takanawa", "group": "企業ブース", "area": "③COMMONS", "c1": 1, "c0": 3, "v1": 11.1, "v0": 7.3, "p": 0.5602692140686064}, {"no": "303", "label": "303 日本新聞インキ株式会社／よしなに商店", "group": "企業ブース", "area": "③COMMONS", "c1": 0, "c0": 3, "v1": 0.0, "v0": 7.3, "p": 1.0}, {"no": "304", "label": "304 コクヨ株式会社／ヨコク研究所", "group": "企業ブース", "area": "③COMMONS", "c1": 2, "c0": 10, "v1": 22.2, "v0": 24.4, "p": 1.0}, {"no": "305", "label": "305・306 京浜急行電鉄株式会社／みうらストアby「これも京急！？」", "group": "企業ブース", "area": "③COMMONS", "c1": 3, "c0": 8, "v1": 33.3, "v0": 19.5, "p": 0.39223585800733823}, {"no": "401", "label": "401 PARERGO®｜パレルゴ", "group": "社員ブース", "area": "③COMMONS", "c1": 0, "c0": 8, "v1": 0.0, "v0": 19.5, "p": 0.32162057850503095}, {"no": "402", "label": "402 sawahara", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 2, "v1": 0.0, "v0": 4.9, "p": 1.0}, {"no": "403", "label": "403 マサノノザッカ", "group": "社員ブース", "area": "③COMMONS", "c1": 0, "c0": 5, "v1": 0.0, "v0": 12.2, "p": 0.569828578980158}, {"no": "404", "label": "404 ココ、置クヨ。", "group": "社員ブース", "area": "③COMMONS", "c1": 2, "c0": 1, "v1": 22.2, "v0": 2.4, "p": 0.07959183673469389}, {"no": "405", "label": "405 CRATEs", "group": "社員ブース", "area": "③COMMONS", "c1": 0, "c0": 3, "v1": 0.0, "v0": 7.3, "p": 1.0}, {"no": "408", "label": "408 Mädchen", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "410", "label": "410 La capi et Le Lien", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 2, "v1": 0.0, "v0": 4.9, "p": 1.0}, {"no": "411", "label": "411 cococaRa", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 5, "v1": 0.0, "v0": 12.2, "p": 0.569828578980158}, {"no": "412", "label": "412 よもぎ蒸しサロンselect", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 3, "v1": 0.0, "v0": 7.3, "p": 1.0}, {"no": "413", "label": "413 勝手にアーカイ部", "group": "社員ブース", "area": "③COMMONS", "c1": 0, "c0": 3, "v1": 0.0, "v0": 7.3, "p": 1.0}, {"no": "414", "label": "414 petit bonheur 7", "group": "その他の出展", "area": "③COMMONS", "c1": 1, "c0": 1, "v1": 11.1, "v0": 2.4, "p": 0.33061224489795926}, {"no": "416", "label": "416 オクルコトバ", "group": "社員ブース", "area": "③COMMONS", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "417", "label": "417 『覗く』街を見るZINE", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 5, "v1": 0.0, "v0": 12.2, "p": 0.569828578980158}, {"no": "418", "label": "418 ねこだもん", "group": "社員ブース", "area": "③COMMONS", "c1": 1, "c0": 4, "v1": 11.1, "v0": 9.8, "p": 1.0}, {"no": "419", "label": "419 DOG CAT FISH", "group": "社員ブース", "area": "③COMMONS", "c1": 0, "c0": 6, "v1": 0.0, "v0": 14.6, "p": 0.5755641979270893}, {"no": "420", "label": "420 占いの館・艶々館", "group": "社員ブース", "area": "③COMMONS", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "421", "label": "421 よりみちこみち", "group": "その他の出展", "area": "③COMMONS", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "501", "label": "501 JAM gravity", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "504", "label": "504 金春湯・すえひろ湯", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "505", "label": "505 占い処天観屋", "group": "その他の出展", "area": "④PARKSIDE", "c1": 2, "c0": 2, "v1": 22.2, "v0": 4.9, "p": 0.1436821537125489}, {"no": "506", "label": "506 インテリアショップ アンダイ", "group": "社員ブース", "area": "④PARKSIDE", "c1": 1, "c0": 3, "v1": 11.1, "v0": 7.3, "p": 0.5602692140686064}, {"no": "509", "label": "509 elama koris", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 2, "v1": 0.0, "v0": 4.9, "p": 1.0}, {"no": "510", "label": "510 松浦家具工房", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "511", "label": "511 アトリエはっち", "group": "その他の出展", "area": "④PARKSIDE", "c1": 2, "c0": 1, "v1": 22.2, "v0": 2.4, "p": 0.07959183673469389}, {"no": "512", "label": "512 あみあみの会", "group": "社員ブース", "area": "④PARKSIDE", "c1": 2, "c0": 0, "v1": 22.2, "v0": 0.0, "p": 0.02938775510204082}, {"no": "513", "label": "513 amiami ramune", "group": "社員ブース", "area": "④PARKSIDE", "c1": 1, "c0": 1, "v1": 11.1, "v0": 2.4, "p": 0.33061224489795926}, {"no": "516", "label": "516 harmonie", "group": "社員ブース", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "519", "label": "519 glutenfree365days", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "520", "label": "520 駄菓子屋こども商店", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.4, "p": 1.0}, {"no": "521", "label": "521 焼きドーナッツ専門店 Smiley-Smiley", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 2, "v1": 0.0, "v0": 4.9, "p": 1.0}, {"no": "522", "label": "522 品川で「つながる」地域の特産展／金谷貴央", "group": "その他の出展", "area": "④PARKSIDE", "c1": 1, "c0": 4, "v1": 11.1, "v0": 9.8, "p": 1.0}, {"no": "525", "label": "525 my lovely escape", "group": "その他の出展", "area": "④PARKSIDE", "c1": 0, "c0": 2, "v1": 0.0, "v0": 4.9, "p": 1.0}], "areas": [{"label": "②TERRACE", "c1": 0, "c0": 7, "v1": 0.0, "v0": 17.1, "p": 0.324761223974915}, {"label": "③COMMONS", "c1": 9, "c0": 38, "v1": 100.0, "v0": 92.7, "p": 1.0}, {"label": "④PARKSIDE", "c1": 5, "c0": 12, "v1": 55.6, "v0": 29.3, "p": 0.24204561948695752}, {"label": "⑤HALL［CORE］", "c1": 4, "c0": 27, "v1": 44.4, "v0": 65.9, "p": 0.27290486673025915}, {"label": "⑥OPEN LAB.", "c1": 6, "c0": 29, "v1": 66.7, "v0": 70.7, "p": 1.0}], "with": {"n1": 11, "n0": 47, "rows": [{"label": "家族", "c1": 6, "c0": 11, "v1": 54.5, "v0": 23.4, "p": 0.0644879075030576}, {"label": "一人", "c1": 2, "c0": 15, "v1": 18.2, "v0": 31.9, "p": 0.4796493743886624}, {"label": "友人・恋人", "c1": 1, "c0": 11, "v1": 9.1, "v0": 23.4, "p": 0.4285335748517124}, {"label": "同僚", "c1": 2, "c0": 9, "v1": 18.2, "v0": 19.1, "p": 1.0}, {"label": "その他", "c1": 0, "c0": 1, "v1": 0.0, "v0": 2.1, "p": 1.0}]}, "media": {"n1": 11, "n0": 47, "rows": [{"label": "出展者一覧", "c1": 1, "c0": 15, "v1": 9.1, "v0": 31.9, "p": 0.2590681034938373}, {"label": "社内告知", "c1": 4, "c0": 9, "v1": 36.4, "v0": 19.1, "p": 0.2435344404515221}, {"label": "会場マップ", "c1": 2, "c0": 11, "v1": 18.2, "v0": 23.4, "p": 1.0}, {"label": "その他", "c1": 3, "c0": 6, "v1": 27.3, "v0": 12.8, "p": 0.3503477529659368}, {"label": "フライヤー", "c1": 1, "c0": 6, "v1": 9.1, "v0": 12.8, "p": 1.0}]}}}, "step3": [{"key": "staff", "label": "社員ブースに寄った", "note": "会社の人の「B面」に触れる", "n1": 25, "n0": 25, "q5m1": 8.32, "q5m0": 8.36, "q5p": 0.7466150695787238, "outs": [{"key": "k1", "label": "① やってみたい", "c1": 13, "c0": 8, "v1": 52.0, "v0": 32.0, "p": 0.2515903932253738}, {"key": "k2", "label": "② 交流できた", "c1": 9, "c0": 8, "v1": 36.0, "v0": 32.0, "p": 1.0}, {"key": "k3", "label": "③ 会社のイメージ", "c1": 3, "c0": 6, "v1": 12.0, "v0": 24.0, "p": 0.4634904926839613}, {"key": "top", "label": "おすすめ 9〜10点", "c1": 12, "c0": 10, "v1": 48.0, "v0": 40.0, "p": 0.7761300719244989}]}, {"key": "corp", "label": "企業コラボのブースに寄った", "note": "企業の取り組みに触れる", "n1": 22, "n0": 28, "q5m1": 7.77, "q5m0": 8.79, "q5p": 0.02271445034511887, "outs": [{"key": "k1", "label": "① やってみたい", "c1": 8, "c0": 13, "v1": 36.4, "v0": 46.4, "p": 0.5689932758579203}, {"key": "k2", "label": "② 交流できた", "c1": 8, "c0": 9, "v1": 36.4, "v0": 32.1, "p": 0.7727245409218835}, {"key": "k3", "label": "③ 会社のイメージ", "c1": 4, "c0": 5, "v1": 18.2, "v0": 17.9, "p": 1.0}, {"key": "top", "label": "おすすめ 9〜10点", "c1": 6, "c0": 16, "v1": 27.3, "v0": 57.1, "p": 0.04697923473281938}]}, {"key": "f2", "label": "2Fの台（WS・ステージ）に行った", "note": "50ptの台で2Fへ誘導", "n1": 38, "n0": 12, "q5m1": 8.5, "q5m0": 7.83, "q5p": 0.38170970981938224, "outs": [{"key": "k1", "label": "① やってみたい", "c1": 15, "c0": 6, "v1": 39.5, "v0": 50.0, "p": 0.7383821787606439}, {"key": "k2", "label": "② 交流できた", "c1": 14, "c0": 3, "v1": 36.8, "v0": 25.0, "p": 0.5100502862647847}, {"key": "k3", "label": "③ 会社のイメージ", "c1": 6, "c0": 3, "v1": 15.8, "v0": 25.0, "p": 0.6675478197646979}, {"key": "top", "label": "おすすめ 9〜10点", "c1": 18, "c0": 4, "v1": 47.4, "v0": 33.3, "p": 0.5116113560230817}]}, {"key": "post", "label": "DROPに投稿した", "note": "体験を言葉にする", "n1": 48, "n0": 2, "q5m1": 8.33, "q5m0": 8.5, "q5p": 1.0, "outs": [{"key": "k1", "label": "① やってみたい", "c1": 21, "c0": 0, "v1": 43.8, "v0": 0.0, "p": 0.5028571428571429}, {"key": "k2", "label": "② 交流できた", "c1": 15, "c0": 2, "v1": 31.2, "v0": 100.0, "p": 0.11102040816326532}, {"key": "k3", "label": "③ 会社のイメージ", "c1": 9, "c0": 0, "v1": 18.8, "v0": 0.0, "p": 1.0}, {"key": "top", "label": "おすすめ 9〜10点", "c1": 21, "c0": 1, "v1": 43.8, "v0": 50.0, "p": 1.0}]}, {"key": "d308", "label": "DROPのブースで押した", "note": "DROPの案内を受ける", "n1": 32, "n0": 18, "q5m1": 8.12, "q5m0": 8.72, "q5p": 0.2559904437493369, "outs": [{"key": "k1", "label": "① やってみたい", "c1": 10, "c0": 11, "v1": 31.2, "v0": 61.1, "p": 0.07200735199190444}, {"key": "k2", "label": "② 交流できた", "c1": 13, "c0": 4, "v1": 40.6, "v0": 22.2, "p": 0.2271852120535326}, {"key": "k3", "label": "③ 会社のイメージ", "c1": 7, "c0": 2, "v1": 21.9, "v0": 11.1, "p": 0.4589107538547118}, {"key": "top", "label": "おすすめ 9〜10点", "c1": 13, "c0": 9, "v1": 40.6, "v0": 50.0, "p": 0.5647017550301363}]}, {"key": "p50", "label": "50ptに届いた", "note": "景品の条件を満たす", "n1": 48, "n0": 2, "q5m1": 8.33, "q5m0": 8.5, "q5p": 1.0, "outs": [{"key": "k1", "label": "① やってみたい", "c1": 21, "c0": 0, "v1": 43.8, "v0": 0.0, "p": 0.5028571428571429}, {"key": "k2", "label": "② 交流できた", "c1": 17, "c0": 0, "v1": 35.4, "v0": 0.0, "p": 0.5420408163265307}, {"key": "k3", "label": "③ 会社のイメージ", "c1": 8, "c0": 1, "v1": 16.7, "v0": 50.0, "p": 0.33061224489795926}, {"key": "top", "label": "おすすめ 9〜10点", "c1": 21, "c0": 1, "v1": 43.8, "v0": 50.0, "p": 1.0}]}], "design": {"sd_q5": 1.52, "n_prop_20": 93, "n_prop_15": 163, "n_mean_1": 37, "n_mean_07": 75, "n_tests_step3": 24}};
+const KL = {k1:'① 自分もやってみたい', k2:'② 交流できた', k3:'③ 会社のイメージが良くなった', other:'その他'};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const star = p => p == null ? '' : p < 0.05 ? '★' : p < 0.10 ? '☆' : '';
+const pfmt = p => p == null ? '—' : p < 0.001 ? '<0.001' : p.toFixed(3);
+const sgn = (x, u='') => { const dg = u === '点' ? 2 : 0, s = Math.abs(x).toFixed(dg); return (+s === 0 ? '±' : x > 0 ? '+' : '−') + s + u; };
+
+/* ---------- 1. KPI ---------- */
+function verdict(v, t, lower) {
+  if (t === '' || isNaN(t)) return '<span class="badge b-na">目標なし</span>';
+  if (v >= t) return '<span class="badge b-good">◎ 届いた</span>';
+  if (v >= t - lower) return '<span class="badge b-mid">△ あと少し</span>';
+  return '<span class="badge b-bad">× 届かない</span>';
+}
+function renderTiles() {
+  const s = DATA.step1, n = s.n;
+  const tiles = [
+    {id:'t1', lab:'おすすめ度の平均（10点満点）', val:s.q5_mean.toFixed(1), unit:'点', v:s.q5_mean, t:8.0, lower:0.5, step:0.1},
+    {id:'t2', lab:'9〜10点をつけた人', val:s.q5_top.toFixed(0), unit:'%', v:s.q5_top, t:50, lower:10, step:1},
+    {id:'t3', lab:'NPS（9〜10点 − 0〜6点）', val:(s.nps>0?'+':'')+s.nps.toFixed(0), unit:'', v:s.nps, t:30, lower:10, step:1},
+    {id:'t4', lab:'品川への愛着「とても高まった」', val:(100*s.q3['とても高まった']/n).toFixed(0), unit:'%', v:100*s.q3['とても高まった']/n, t:50, lower:10, step:1},
+    {id:'t5', lab:'満足度「とても高まった」', val:(100*s.q4['とても高まった']/n).toFixed(0), unit:'%', v:100*s.q4['とても高まった']/n, t:50, lower:10, step:1},
+  ];
+  $('#tiles').innerHTML = tiles.map(t => `<div class="card tile"><div class="lab">${t.lab}</div>
+    <div class="val">${t.val}<small>${t.unit}</small></div>
+    <div id="${t.id}v">${verdict(t.v, t.t, t.lower)}</div>
+    <div class="target">目標（仮） <input type="number" step="${t.step}" value="${t.t}" data-id="${t.id}"> ${t.unit}</div></div>`).join('');
+  $('#tiles').querySelectorAll('input').forEach(inp => inp.addEventListener('input', e => {
+    const t = tiles.find(x => x.id === e.target.dataset.id);
+    $('#' + t.id + 'v').innerHTML = verdict(t.v, parseFloat(e.target.value), t.lower);
+  }));
+  // histogram
+  const mx = Math.max(...Object.values(s.q5_dist));
+  $('#hist').innerHTML = Object.entries(s.q5_dist).map(([k, c]) => {
+    const col = +k >= 9 ? 'var(--good)' : +k >= 7 ? 'var(--mid)' : 'var(--bad)';
+    return `<div class="c"><span class="n">${c||''}</span><div class="bar" style="height:${c/mx*140}px;background:${col}"></div></div>`;
+  }).join('');
+  $('#histx').innerHTML = Object.keys(s.q5_dist).map(k => `<span>${k}</span>`).join('');
+  // KPI stack
+  const ks = s.kpi, cols = {k1:'#6E4FB8', k2:'#3D7D5A', k3:'#8C6D46', other:'#B9C4C9'};
+  $('#kpistack').innerHTML = `<div class="stack">${['k1','k2','k3','other'].map(k => `<div style="width:${100*ks[k]/n}%;background:${cols[k]}">${ks[k] >= 5 ? Math.round(100*ks[k]/n)+'%' : ''}</div>`).join('')}</div>
+    <div class="legend">${['k1','k2','k3','other'].map(k => `<span><span class="sw" style="background:${cols[k]}"></span>${KL[k]} ${ks[k]}人</span>`).join('')}</div>
+    <p class="note">選んだ人のおすすめ度の平均：${['k1','k2','k3'].map(k => `${KL[k].slice(0,1)} ${s.q5_by_kpi[k].mean}点`).join('／')}（差は小さい）</p>`;
+  const lv = ['とても高まった','やや高まった','どちらでもない','あまり高まらなかった','全く高まらなかった'];
+  const lc = ['var(--good)','var(--good2)','var(--neutral)','#F2A3A3','var(--bad)'];
+  const bar = (q, lab) => `<div class="small">${lab}</div><div class="stack">${lv.map((l,i) => q[l] ? `<div style="width:${100*q[l]/n}%;background:${lc[i]};color:${i==1||i==2?'#1F2A30':'#fff'}">${100*q[l]/n>=8?Math.round(100*q[l]/n)+'%':''}</div>` : '').join('')}</div>`;
+  $('#q34').innerHTML = bar(s.q3, '品川エリアへの愛着・再訪意欲') + bar(s.q4, 'CULTURE SNACK の体験満足度') +
+    `<div class="legend">${lv.slice(0,3).map((l,i)=>`<span><span class="sw" style="background:${lc[i]}"></span>${l}</span>`).join('')}<span>（下の2つは0人）</span></div>`;
+}
+
+/* ---------- 2. 分ける・数える・比べる ---------- */
+let K = 'k1', sortK = 'd', sortDir = -1;
+function cmpRows(el, rows, unit, n1, n0) {
+  const mx = Math.max(...rows.flatMap(r => [r.v1, r.v0]), unit === '%' ? 1 : 0.1) * 1.18;
+  $(el).innerHTML = rows.map(r => {
+    const d = r.v1 - r.v0, s = star(r.p);
+    const thin = (r.c1 != null) && (r.c1 + r.c0 < 5);
+    const col = !s ? 'var(--sub)' : d > 0 ? 'var(--more)' : 'var(--less)';
+    const fmt = v => unit === '%' ? v.toFixed(0) + '%' : v.toFixed(1);
+    return `<div class="lab" ${thin?'style="color:var(--mute)"':''}>${esc(r.label)}</div>
+      <div class="track"><div class="b1" style="width:calc(${r.v1/mx*100}% )"></div><span class="t1" style="left:calc(${r.v1/mx*100}% + 4px)">${fmt(r.v1)}</span>
+      <div class="b0" style="width:${r.v0/mx*100}%"></div><span class="t0" style="left:calc(${r.v0/mx*100}% + 4px)">${fmt(r.v0)}</span></div>
+      <div class="diff" style="color:${col}">${unit==='%'?sgn(d,'pt'):(d>=0?'+':'−')+Math.abs(d).toFixed(1)} <span class="star">${s}</span></div>`;
+  }).join('');
+}
+function renderStep2() {
+  const o = DATA.step2[K];
+  $('#ktabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === K));
+  $('#flow').innerHTML = `
+    <div class="st"><h4>① 分ける</h4><div><span class="big" style="color:var(--hl)">選んだ ${o.n1}人</span> ／ <span class="big" style="color:var(--sub)">選ばなかった ${o.n0}人</span></div><div class="note">「${KL[K]}」を選んだか</div></div>
+    <div class="arrow">▶</div>
+    <div class="st"><h4>② 数える</h4><div>1人ずつ、押したブース・エリア・2Fの台を数える</div><div class="note">同じ人の同じスポットは1回</div></div>
+    <div class="arrow">▶</div>
+    <div class="st"><h4>③ 比べる</h4><div>2つのグループの平均と割合の差</div><div class="note">★ p&lt;0.05 ☆ p&lt;0.10</div></div>`;
+  cmpRows('#means', o.means, 'n');
+  cmpRows('#shares', o.shares, '%');
+  cmpRows('#areas', o.areas, '%');
+  cmpRows('#with', o.with.rows, '%');
+  cmpRows('#media', o.media.rows, '%');
+  renderBooths();
+  // 言えること（自動）
+  const pick = [...o.shares.map(x=>({...x,t:'回り方'})), ...o.with.rows.map(x=>({...x,t:'だれと'})), ...o.media.rows.map(x=>({...x,t:'何で知った'})), ...o.means.map(x=>({...x,t:'回った量',m:1}))]
+    .filter(x => x.p != null && x.p < 0.10 && (x.m || x.c1 + x.c0 >= 5));
+  const lines = pick.sort((a,b)=>a.p-b.p).map(x => x.m
+    ? `<li>${x.t}「${esc(x.label)}」：選んだ人 ${x.v1.toFixed(1)} ／ 選ばなかった人 ${x.v0.toFixed(1)} ${star(x.p)}</li>`
+    : `<li>${x.t}「${esc(x.label)}」：選んだ人 ${x.v1.toFixed(0)}%（${x.c1}人）／ 選ばなかった人 ${x.v0.toFixed(0)}%（${x.c0}人）${star(x.p)}</li>`).join('');
+  const noVol = o.means.every(x => x.p == null || x.p >= 0.10);
+  $('#say').innerHTML = `<div class="grid g2" style="margin-top:14px">
+     <div class="box ok" style="margin:0"><b>この分け方で見えること（★☆のついた差だけ）</b><ul style="margin:6px 0 0;padding-left:18px">${lines || '<li>はっきりした差はありません。</li>'}</ul></div>
+     <div class="box warn" style="margin:0"><b>読むときの注意</b><ul style="margin:6px 0 0;padding-left:18px">
+       ${noVol ? '<li>回ったブースの<b>数</b>は、選んだ人と選ばなかった人でほぼ同じ。「たくさん回った人ほどKPIを選ぶ」とは言えません。差が出るのは<b>どこから・だれと</b>の方です。</li>' : ''}
+       <li>「選ばなかった人」は、1つだけ選ぶ設問でほかのKPIを選んだ人です。</li>
+       <li>答えたのは特典に応募した人だけ（スタンプを押した${DATA.meta.n_stamp_users}人のうち、つながるのは${DATA.meta.n_resp_stamp}人）。</li>
+       <li>条件を40ほど試しているので、★☆が1〜2個は偶然でもつきます。報告に使うときは、投稿の言葉などの事例と合わせます。</li></ul></div></div>`;
+}
+function renderBooths() {
+  const o = DATA.step2[K], g = $('#fgroup').value, a = $('#farea').value, mn = $('#fmin').checked;
+  let rows = o.booths.map(r => ({...r, d: r.v1 - r.v0})).filter(r => (!g || r.group === g) && (!a || r.area === a) && (!mn || r.c1 + r.c0 >= 5));
+  rows.sort((x, y) => { const u = x[sortK], v = y[sortK]; if (u == null) return 1; if (v == null) return -1; return (u > v ? 1 : u < v ? -1 : 0) * sortDir; });
+  $('#btbl tbody').innerHTML = rows.map(r => {
+    const thin = r.c1 + r.c0 < 5, s = star(r.p);
+    const cls = thin ? 'cell-thin' : s === '★' ? (r.d > 0 ? 'cell-more' : 'cell-less') : s === '☆' ? (r.d > 0 ? 'cell-more2' : 'cell-less2') : '';
+    const arrow = s ? (r.d > 0 ? s + '↑' : s + '↓') : '';
+    return `<tr ${thin?'style="color:var(--mute)"':''}><td>${esc(r.label)}</td><td>${esc(r.group||'')}</td><td>${esc(r.area||'')}</td>
+      <td class="num">${r.v1.toFixed(0)}%（${r.c1}）</td><td class="num">${r.v0.toFixed(0)}%（${r.c0}）</td>
+      <td class="num ${cls}">${sgn(r.d,'')} ${arrow}</td><td class="num">${pfmt(r.p)}</td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="note">条件に合うブースはありません。</td></tr>';
+}
+
+/* ---------- 3. 白黒 ---------- */
+function renderStep3() {
+  const outs = DATA.step3[0].outs.map(o => o.label);
+  let h = `<thead><tr><th>介入（触れた体験）</th><th class="num">あり／なし</th><th>おすすめ平均</th>${outs.map(l=>`<th>${l}</th>`).join('')}<th>白黒の判定</th></tr></thead><tbody>`;
+  for (const r of DATA.step3) {
+    const tooFew = Math.min(r.n1, r.n0) < 5;
+    const cell = (v1, v0, p, unit) => {
+      if (tooFew || v1 == null || v0 == null) return `<td class="cell-thin"><div class="pair">—</div><div class="small">比べられない</div></td>`;
+      const d = v1 - v0, s = star(p);
+      const cls = s === '★' ? (d > 0 ? 'cell-more' : 'cell-less') : s === '☆' ? (d > 0 ? 'cell-more2' : 'cell-less2') : '';
+      return `<td class="${cls}"><div class="pair">${unit==='点'?v1.toFixed(1):v1.toFixed(0)+'%'} ／ ${unit==='点'?v0.toFixed(1):v0.toFixed(0)+'%'}</div><div class="d">${unit==='点'?sgn(d,'点'):sgn(d,'pt')} ${s}</div></td>`;
+    };
+    const anyStar = !tooFew && (r.outs.some(o => o.p != null && o.p < 0.05) || (r.q5p != null && r.q5p < 0.05));
+    const anyHalf = !tooFew && (r.outs.some(o => o.p != null && o.p < 0.10) || (r.q5p != null && r.q5p < 0.10));
+    const v = tooFew ? '<span class="badge b-bad">× 比べる相手がいない</span>'
+      : anyStar ? '<span class="badge b-good2">○ 差あり（要確認）</span>'
+      : anyHalf ? '<span class="badge b-mid">△ 傾向</span>' : '<span class="badge b-na">差は見えない</span>';
+    h += `<tr><td class="rl"><b>${esc(r.label)}</b><div class="note">${esc(r.note)}</div></td><td class="num">${r.n1}人／${r.n0}人</td>
+      ${cell(r.q5m1, r.q5m0, r.q5p, '点')}${r.outs.map(o => cell(o.v1, o.v0, o.p, '%')).join('')}<td class="verdict">${v}</td></tr>`;
+  }
+  $('#mx').innerHTML = h + '</tbody>';
+  const by = k => DATA.step3.find(r => r.key === k);
+  const post = by('post'), p50 = by('p50'), corp = by('corp'), d308 = by('d308');
+  const ct = corp.outs.find(o => o.key === 'top'), d1 = d308.outs.find(o => o.key === 'k1');
+  $('#p3box').innerHTML = `
+    <div class="box warn" style="margin:0"><b>× 比べる相手がいない</b><br>回答者${post.n1+post.n0}人のうち、投稿した人 ${post.n1}人・50ptに届いた人 ${p50.n1}人。アンケートが特典応募のときだけなので、「しなかった人」がほぼいません。「投稿したからKPIに届いた」は、今年のデータでは白黒つけられません。</div>
+    <div class="box hyp" style="margin:0"><b>△ 意外な差：企業コラボのブース</b><br>寄った人はおすすめ平均 ${corp.q5m1.toFixed(1)}点、寄らなかった人 ${corp.q5m0.toFixed(1)}点。9〜10点は ${ct.v1.toFixed(0)}% 対 ${ct.v0.toFixed(0)}%。ただし24組を試した中の1つで、偶然でも1つは★がつきうる数です。理由（混雑・待ち時間・内容）は来年、事後に聞いて確かめたい点です。</div>
+    <div class="box hyp" style="margin:0"><b>△ ① は「目当て」がある人</b><br>DROPのブースで押した人の ① は ${d1.v1.toFixed(0)}%、押さなかった人は ${d1.v0.toFixed(0)}%。2. の「回り始め」と同じ向きで、出展者を目当てに来た人ほど ① を選ぶ傾向。DROPのブースはその場で登録した人が多い点に注意。</div>`;
+}
+
+/* ---------- 4. 因果は1段まで ---------- */
+const BAD = ['出展者一覧で知る','社員ブースに寄る','出展者と話す','B面に共感する','自分もやってみたい','来年出展する'];
+function renderChain() {
+  $('#badchain').innerHTML = BAD.map((x,i) => `<span class="nd">${x}</span>${i<BAD.length-1?'<span class="ar">→</span>':''}`).join('');
+  const p = +$('#pstep').value / 100; $('#pstepv').textContent = Math.round(p*100) + '%';
+  $('#chainmeter').innerHTML = [1,2,3,4,5].map(k => {
+    const v = Math.pow(p, k), col = v >= 0.6 ? 'var(--good)' : v >= 0.35 ? 'var(--mid)' : 'var(--bad)', mk = v >= 0.6 ? '◎' : v >= 0.35 ? '△' : '×';
+    return `<div style="display:grid;grid-template-columns:150px 1fr 70px;gap:8px;align-items:center;margin:6px 0">
+      <span class="small">矢印 ${k}本${k===1?'（この画面）':k===5?'（上の悪い例）':''}</span><div class="meter"><div style="width:${v*100}%;background:${col}"></div></div><span class="small">${mk} ${(v*100).toFixed(0)}%</span></div>`;
+  }).join('');
+}
+
+/* ---------- 5. 来年 ---------- */
+function renderDesign() {
+  const d = DATA.design;
+  $('#sdv').textContent = d.sd_q5;
+  $('#props').innerHTML = [
+    ['3つのKPIを別々に、10点満点で、事前と事後の両方で聞く', '今の「1つだけ選ぶ」をやめ、①②③をそれぞれ0〜10点で。登録時（事前）と応募時（事後）に同じ文で聞けば、「上がったか」が人ごとに出せます。1問増える負担は受け入れる（木村さん）。'],
+    ['介入を半分の人にだけ出す（ABテスト）', '例：DROPの画面で「社員ブースのB面紹介」を出す人／出さない人を、アカウントIDの末尾などで機械的に分ける。本人が選んだ行動ではないので、差がそのまま介入の効果になります。'],
+    ['特典に応募しない人にも事後で聞く', '今年は回答者のほぼ全員が投稿・50pt到達で、比べる相手がいませんでした。出口のQRや翌日のメールで、途中でやめた人にも同じ10点満点の設問を聞きます。'],
+    ['検証する矢印を先に1〜2本決めておく', '「社員ブースのB面紹介 → ①の点数」のように、介入とKPIの1段を事前に決めて記録しておく。あとから段を足して説明しない。'],
+  ].map(([t, b]) => `<li><b>${t}</b><br><span class="small">${b}</span></li>`).join('');
+  const rows = [
+    ['2択の割合で 30% → 50% の差', d.n_prop_20, 'var(--gray)'],
+    ['2択の割合で 30% → 45% の差', d.n_prop_15, 'var(--gray)'],
+    ['10点満点の平均で 1点の差', d.n_mean_1, 'var(--hl)'],
+    ['10点満点の平均で 0.7点の差', d.n_mean_07, 'var(--hl)'],
+  ];
+  const mx = Math.max(...rows.map(r => r[1]));
+  $('#ss').innerHTML = rows.map(r => `<div style="display:grid;grid-template-columns:190px 1fr 56px;gap:8px;align-items:center;margin:6px 0">
+    <span class="small">${r[0]}</span><div class="meter"><div style="width:${r[1]/mx*100}%;background:${r[2]}"></div></div><b class="small">${r[1]}人</b></div>`).join('');
+}
+
+/* ---------- meta ---------- */
+function renderMeta() {
+  const m = DATA.meta;
+  $('#meta').innerHTML = [
+    `事後アンケート（特典応募時）：運営メンバーを除く <b>${m.n_resp}人</b>。1. はこの全員で数えています。`,
+    `2.・3. はスタンプの記録とつながる <b>${m.n_resp_stamp}人</b>。つながらない${m.n_no_stamp}人のうち${m.n_no_stamp_trouble}人は金曜 ${m.trouble_reg_times[0]}〜${m.trouble_reg_times.at(-1)} の登録（金曜18時台のスタンプのシステムトラブルの時間帯）、${m.n_no_stamp_other}人は別イベントで登録しこのイベントのスタンプがない人。`,
+    `スタンプ：運営メンバー（${m.n_op}アカウント）を除く ${m.n_stamps_used}個・${m.n_stamp_users}人。同じ人の同じスポットは1回。1Fのブースは10pt、2Fの台（ワークショップ①②・ステージ）は15pt。DROPのブース（308）は「1Fのブースの数」に入れていません。`,
+    `ブースの区分（社員ブース・企業ブース・その他の出展）とエリアは派生データ cs2026_stamp_spot_tags.csv（AI分類の案、運営の確認前）。投稿は 11/24 書き出し＋限定公開1件の版（mart_action_drop）。`,
+    `検定：割合はフィッシャーの正確検定、数と点はマン・ホイットニーのU検定（両側）。人数が少ないので、★☆は「目安」です。`,
+    `元データ：共有ドライブ 01_Data Analytics ／ 202611_品川分析PJ ／ 3_Data_preparation ／ culture-snack-2026（10表のCSV・survey・derived）。<a href="https://drive.google.com/drive/folders/1BwVTGpa5HGAeMUcaNKB5gZJSX9yGxUIO" target="_blank" rel="noopener">derived フォルダ</a>`,
+    `集計値だけを入れています（個人の行・投稿本文・ニックネームはありません）。共有はチーム内に限ってください。`,
+  ].map(x => `<li>${x}</li>`).join('');
+}
+
+/* ---------- init ---------- */
+$('#ktabs').innerHTML = ['k1','k2','k3'].map(k => `<button data-k="${k}">${KL[k]}（${DATA.step2[k].n1}人）</button>`).join('');
+$('#ktabs').addEventListener('click', e => { if (e.target.dataset.k) { K = e.target.dataset.k; renderStep2(); } });
+[...new Set(DATA.step2.k1.booths.map(b => b.area))].filter(Boolean).sort().forEach(a => $('#farea').insertAdjacentHTML('beforeend', `<option>${esc(a)}</option>`));
+['#fgroup','#farea','#fmin'].forEach(s => $(s).addEventListener('change', renderBooths));
+document.querySelectorAll('#btbl th').forEach(th => th.addEventListener('click', () => { const k = th.dataset.k; sortDir = sortK === k ? -sortDir : (k === 'label' || k === 'group' || k === 'area' || k === 'p' ? 1 : -1); sortK = k; renderBooths(); }));
+$('#pstep').addEventListener('input', renderChain);
+renderTiles(); renderStep2(); renderStep3(); renderChain(); renderDesign(); renderMeta();
+</script>
+</body>
+</html>

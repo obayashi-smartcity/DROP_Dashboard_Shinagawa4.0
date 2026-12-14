@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>1211_prototype_split_count_compare</title>
+<meta name="claude:search" content="事後アンケートで選んだ効果（3つのKPIとその他）で来場者を分け、スタンプと投稿の数・内容を数えて、それ以外の人と比べたミニマムなダッシュボード。差があった項目だけを、グループの色とグレーの2本の棒で並べる。灰色の背景に白いタイルのフラットなデザイン。">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+<style>
+:root{
+  color-scheme:light;
+  --bg:#eef0f3; --panel:#fff; --stroke:#e2e6ea; --text:#1f2733; --muted:#5b636c; --dim:#8b949e;
+  --attr:#3f66b3; --acq:#2f8f66; --rich:#7a58b0; --gray:#64748b; --track:#e2e6ea; --other:#c3cad2;
+  --font:"Inter","Segoe UI",-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --font-display:"Noto Sans JP","Inter","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --gap:18px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;letter-spacing:.1px}
+.main{max-width:1240px;margin:0 auto;padding:24px 28px 48px}
+.topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:8px;flex-wrap:wrap}
+.topbar h1{font-family:var(--font-display);font-size:40px;margin:0;font-weight:900;letter-spacing:-.5px;line-height:1.05}
+.topbar p{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--stroke);padding:8px 14px;border-radius:999px}
+.status b{color:var(--text)}
+.section-label{display:flex;align-items:baseline;gap:12px;margin:34px 2px 16px;flex-wrap:wrap}
+.section-label h2{margin:0;font-family:var(--font-display);font-size:28px;font-weight:900;letter-spacing:-.4px;line-height:1.1}
+.section-label h2 .note{font-family:var(--font);font-size:11.5px;color:var(--dim);font-weight:500;margin-left:8px;letter-spacing:0}
+.section-label .meta{margin-left:auto;font-size:11.5px;color:var(--dim)}
+.panel{background:var(--panel);padding:20px}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+.panel-head h3{margin:0;font-size:14px;font-weight:700}
+.panel-head .sub{font-size:11.5px;color:var(--dim)}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+@media(max-width:1080px){.main{padding:16px 14px 40px}.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr}.topbar h1{font-size:32px}.section-label h2{font-size:24px}}
+@media(max-width:600px){.topbar h1{font-size:27px}.section-label h2{font-size:20px}}
+.c1{--c:var(--attr)}.c2{--c:var(--acq)}.c3{--c:var(--rich)}.c0{--c:var(--gray)}
+</style>
+</head>
+<body>
+<main class="main">
+
+<div class="topbar">
+  <div>
+    <h1>分ける・数える・比べる</h1>
+    <p>CULTURE SNACK 2026｜事後アンケートで選んだ「イベントで感じた効果」ごとに、スタンプと投稿の数・内容を比べる（12/11 試作）</p>
+  </div>
+  <div class="status">回答者 <b id="nResp">–</b>（運営メンバーを除く）</div>
+</div>
+
+<style>
+.tile{background:var(--panel);border-top:3px solid var(--c);padding:16px 18px}
+.tile .lab{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .val{font-family:var(--font);font-size:30px;font-weight:800;color:var(--c);margin:8px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.tile .val small{font-size:14px;font-weight:600;color:var(--muted);margin-left:3px}
+.tile .cap{font-size:11px;color:var(--dim)}
+</style>
+<div class="section-label"><h2>分ける<span class="note">事後アンケート「どのような効果が得られましたか」（1つだけ選ぶ）</span></h2></div>
+<div class="g4" id="tiles"></div>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--stroke);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:12px;color:var(--muted);font-weight:700;border-bottom:2px solid var(--text)}
+thead th span{display:inline-block;width:8px;height:8px;background:var(--c);margin-right:5px;vertical-align:1px}
+td.ref,th.ref{color:var(--dim)}
+.scroll{overflow-x:auto}
+.foot{font-size:11.5px;color:var(--dim);margin-top:10px;line-height:1.7}
+</style>
+<div class="section-label"><h2>数える<span class="note">1人あたりの数。取得や投稿の量は、どのグループもほぼ同じ</span></h2></div>
+<div class="panel">
+  <div class="scroll"><table id="countTbl"></table></div>
+  <div class="foot">行ごとに、①②③のうち最も多いところを濃く、最も少ないところを薄くしている（「その他」と「全体」は色を付けない）。差はいずれも小さく、検定で確認できない。スタンプはスタンプの記録とつながる回答者、投稿は回答者全員で数えている。社員ブース・企業コラボ・個人・地域の区分は AI 分類の案（コクヨ社員の出展はコクヨ社員のリストどおり）。「その他」は人数が少ないため参考。</div>
+</div>
+
+<style>
+.pick{background:var(--panel);border-top:3px solid var(--c);padding:18px 20px 16px}
+.pick h3{margin:0;font-family:var(--font-display);font-size:18px;font-weight:900;color:var(--c);letter-spacing:-.2px}
+.pick .who{font-size:12px;color:var(--muted);margin:4px 0 14px}
+.item{padding:12px 0;border-top:1px solid var(--stroke)}
+.item .t{font-size:13.5px;font-weight:700}
+.item .t.s-staff{color:var(--muted)}
+.item .t.s-ai{color:var(--dim);font-weight:600}
+td.s-staff{color:var(--muted)}td.s-ai{color:var(--dim)}
+.item .p{font-size:11px;font-weight:600;color:var(--dim);margin-top:2px}
+.item .p b{color:var(--c)}
+.bar{display:grid;grid-template-columns:5.2em 1fr 6.2em;gap:8px;align-items:center;margin-top:6px;font-size:11.5px}
+.bar .nm{color:var(--muted);white-space:nowrap}
+.bar .tr{height:12px;background:var(--track)}
+.bar .tr div{height:100%}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar.me .tr div{background:var(--c)}.bar.me .v{color:var(--c);font-weight:700}
+.bar.ot .tr div{background:var(--other)}.bar.ot .v{color:var(--muted)}
+.item .read{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+.src{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;margin-right:6px;vertical-align:1px;border:1px solid}
+.src.log{color:#1f2733;border-color:#1f2733}
+.src.staff{color:#5b636c;border-color:#8b949e}
+.src.ai{color:#8b949e;border-color:#c3cad2;border-style:dashed}
+.srclg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:11.5px;color:var(--muted);margin:-6px 2px 14px}
+.blk{display:inline-block;font-size:10.5px;font-weight:700;color:var(--muted);border:1px solid var(--stroke);padding:0 6px;margin-right:6px;vertical-align:1px}
+.none{font-size:12.5px;color:var(--dim);padding:12px 0;border-top:1px solid var(--stroke)}
+</style>
+<div class="section-label"><h2>比べる｜差があるところ<span class="note">そのグループと、それ以外の回答者を比べ、p&lt;0.10 で、どちらかが3人以上の項目だけを出している</span></h2></div>
+<div class="srclg"><span><span class="src log">記録</span>DROP のシステムの記録（スタンプの取得・投稿の有無）</span><span><span class="src staff">運営の確認</span>投稿がどの場所の話か（運営の確認シート）</span><span><span class="src ai">AI判定</span>投稿の本文・写真から AI が付けたラベル（運営の確認前）</span><span>いずれも、本人にアンケートで聞いたものではない</span></div>
+<div class="g3" id="picks"></div>
+<div class="panel" style="margin-top:var(--gap)">
+  <div class="panel-head"><h3>読むときの注意</h3></div>
+  <div class="foot" style="margin:0;font-size:12.5px;color:var(--muted)" id="caution"></div>
+</div>
+
+<style>
+details{background:var(--panel);margin-top:var(--gap)}
+summary{padding:16px 20px;cursor:pointer;font-size:14px;font-weight:700;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"表示する ＋";font-size:12px;color:var(--muted);font-weight:600}
+details[open] summary::after{content:"閉じる －"}
+details .in{padding:0 20px 20px}
+.hit{font-weight:800;color:var(--c)}
+dl.dn{display:grid;grid-template-columns:8em minmax(0,980px);gap:8px 24px;margin:0;font-size:12.5px;line-height:1.75}
+dl.dn dt{font-weight:700}dl.dn dd{margin:0;color:var(--muted)}
+@media(max-width:640px){dl.dn{grid-template-columns:1fr;gap:2px}dl.dn dd{margin-bottom:8px}}
+.footer-note{margin-top:28px;font-size:11px;color:var(--dim);text-align:center}
+</style>
+<details>
+  <summary>すべての比較（差がなかった項目を含む）</summary>
+  <div class="in"><div class="scroll"><table id="allTbl"></table></div>
+  <div class="foot">各セル：そのグループの値（それ以外の値）。色の付いた太字は p&lt;0.10。割合はフィッシャーの正確検定、数はマン・ホイットニーの U 検定（両側）。</div></div>
+</details>
+<details>
+  <summary>データと集計の決め</summary>
+  <div class="in"><dl class="dn" id="dn"></dl></div>
+</details>
+<div class="footer-note">12/11 試作｜品川分析PJ｜集計値のみを掲載（個人の行・投稿本文・投稿者名は含まない）</div>
+</main>
+
+<script>
+{
+const D = {"groups": {"k1": 23, "k2": 21, "k3": 11, "k0": 3}, "items": [{"key": "n_spot", "label": "取得したスポットの数", "kind": "mean", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "v1": 4.9523809523809526, "v0": 5.068965517241379, "p": 0.9917096367135277}, {"g": "k2", "n1": 17, "n0": 33, "v1": 5.470588235294118, "v0": 4.787878787878788, "p": 0.35746246715037744}, {"g": "k3", "n1": 9, "n0": 41, "v1": 4.555555555555555, "v0": 5.121951219512195, "p": 0.6888184931254648}, {"g": "k0", "n1": 3, "n0": 47, "v1": 4.333333333333333, "v0": 5.0638297872340425, "p": 0.2614770386485503}]}, {"key": "n_booth", "label": "1Fの出展ブースの数", "kind": "mean", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "v1": 2.6666666666666665, "v0": 2.4827586206896552, "p": 0.6114565089947452}, {"g": "k2", "n1": 17, "n0": 33, "v1": 2.823529411764706, "v0": 2.4242424242424243, "p": 0.8355713354315701}, {"g": "k3", "n1": 9, "n0": 41, "v1": 2.2222222222222223, "v0": 2.6341463414634148, "p": 0.7010602433311304}, {"g": "k0", "n1": 3, "n0": 47, "v1": 1.3333333333333333, "v0": 2.6382978723404253, "p": 0.3960282094418992}]}, {"key": "n_staff", "label": "社員ブースの数", "kind": "mean", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log_ai", "res": [{"g": "k1", "n1": 21, "n0": 29, "v1": 1.0476190476190477, "v0": 1.0, "p": 0.4588738258166707}, {"g": "k2", "n1": 17, "n0": 33, "v1": 1.2941176470588236, "v0": 0.8787878787878788, "p": 0.52253558857506}, {"g": "k3", "n1": 9, "n0": 41, "v1": 0.7777777777777778, "v0": 1.0731707317073171, "p": 0.46290861600556765}, {"g": "k0", "n1": 3, "n0": 47, "v1": 0.0, "v0": 1.0851063829787233, "p": 0.10366626112913542}]}, {"key": "n_corp", "label": "企業コラボのブースの数", "kind": "mean", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log_ai", "res": [{"g": "k1", "n1": 21, "n0": 29, "v1": 0.5238095238095238, "v0": 0.7241379310344828, "p": 0.4419725215123286}, {"g": "k2", "n1": 17, "n0": 33, "v1": 0.7058823529411765, "v0": 0.6060606060606061, "p": 0.7016254131650416}, {"g": "k3", "n1": 9, "n0": 41, "v1": 0.7777777777777778, "v0": 0.6097560975609756, "p": 0.8974868014840879}, {"g": "k0", "n1": 3, "n0": 47, "v1": 0.6666666666666666, "v0": 0.6382978723404256, "p": 0.5626229731287858}]}, {"key": "n_other", "label": "個人・地域の出展の数", "kind": "mean", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log_ai", "res": [{"g": "k1", "n1": 21, "n0": 29, "v1": 1.0952380952380953, "v0": 0.7586206896551724, "p": 0.8461824205600484}, {"g": "k2", "n1": 17, "n0": 33, "v1": 0.8235294117647058, "v0": 0.9393939393939394, "p": 1.0}, {"g": "k3", "n1": 9, "n0": 41, "v1": 0.6666666666666666, "v0": 0.9512195121951219, "p": 0.9558344049980821}, {"g": "k0", "n1": 3, "n0": 47, "v1": 0.6666666666666666, "v0": 0.9148936170212766, "p": 0.7538459199758575}]}, {"key": "n_2f", "label": "2Fの台（WS・ステージ）の数", "kind": "mean", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "v1": 1.8095238095238095, "v0": 1.8275862068965518, "p": 0.9745373696843269}, {"g": "k2", "n1": 17, "n0": 33, "v1": 1.8823529411764706, "v0": 1.7878787878787878, "p": 0.8679383692824636}, {"g": "k3", "n1": 9, "n0": 41, "v1": 1.5555555555555556, "v0": 1.8780487804878048, "p": 0.5385093196534567}, {"g": "k0", "n1": 3, "n0": 47, "v1": 2.3333333333333335, "v0": 1.7872340425531914, "p": 0.46558963927197483}]}, {"key": "n_area", "label": "回ったエリアの数", "kind": "mean", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "v1": 2.619047619047619, "v0": 2.8275862068965516, "p": 0.3902275929803485}, {"g": "k2", "n1": 17, "n0": 33, "v1": 2.8823529411764706, "v0": 2.6666666666666665, "p": 0.5301296803772624}, {"g": "k3", "n1": 9, "n0": 41, "v1": 2.6666666666666665, "v0": 2.7560975609756095, "p": 1.0}, {"g": "k0", "n1": 3, "n0": 47, "v1": 3.0, "v0": 2.723404255319149, "p": 0.5937738607594688}]}, {"key": "p50", "label": "50pt到達率", "kind": "rate", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "c1": 21, "c0": 27, "v1": 1.0, "v0": 0.9310344827586207, "p": 0.5028571428571429}, {"g": "k2", "n1": 17, "n0": 33, "c1": 17, "c0": 31, "v1": 1.0, "v0": 0.9393939393939394, "p": 0.5420408163265307}, {"g": "k3", "n1": 9, "n0": 41, "c1": 8, "c0": 40, "v1": 0.8888888888888888, "v0": 0.975609756097561, "p": 0.33061224489795926}, {"g": "k0", "n1": 3, "n0": 47, "c1": 2, "c0": 46, "v1": 0.6666666666666666, "v0": 0.9787234042553191, "p": 0.11755102040816325}]}, {"key": "start308", "label": "DROPのブースから取得を開始", "kind": "rate", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "c1": 7, "c0": 21, "v1": 0.3333333333333333, "v0": 0.7241379310344828, "p": 0.009353187048898601}, {"g": "k2", "n1": 17, "n0": 33, "c1": 12, "c0": 16, "v1": 0.7058823529411765, "v0": 0.48484848484848486, "p": 0.22873148635811413}, {"g": "k3", "n1": 9, "n0": 41, "c1": 7, "c0": 21, "v1": 0.7777777777777778, "v0": 0.5121951219512195, "p": 0.26628014542951195}, {"g": "k0", "n1": 3, "n0": 47, "c1": 2, "c0": 26, "v1": 0.6666666666666666, "v0": 0.5531914893617021, "p": 1.0}]}, {"key": "start1f", "label": "1Fの出展ブースから取得を開始", "kind": "rate", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "c1": 8, "c0": 3, "v1": 0.38095238095238093, "v0": 0.10344827586206896, "p": 0.0355706567183042}, {"g": "k2", "n1": 17, "n0": 33, "c1": 2, "c0": 9, "v1": 0.11764705882352941, "v0": 0.2727272727272727, "p": 0.29157476723588377}, {"g": "k3", "n1": 9, "n0": 41, "c1": 1, "c0": 10, "v1": 0.1111111111111111, "v0": 0.24390243902439024, "p": 0.6623532544485213}, {"g": "k0", "n1": 3, "n0": 47, "c1": 0, "c0": 11, "v1": 0.0, "v0": 0.23404255319148937, "p": 1.0}]}, {"key": "area:②TERRACE", "label": "②TERRACE の到達率", "kind": "rate", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "c1": 4, "c0": 3, "v1": 0.19047619047619047, "v0": 0.10344827586206896, "p": 0.43407198721722307}, {"g": "k2", "n1": 17, "n0": 33, "c1": 3, "c0": 4, "v1": 0.17647058823529413, "v0": 0.12121212121212122, "p": 0.6768494779965641}, {"g": "k3", "n1": 9, "n0": 41, "c1": 0, "c0": 7, "v1": 0.0, "v0": 0.17073170731707318, "p": 0.324761223974915}, {"g": "k0", "n1": 3, "n0": 47, "c1": 0, "c0": 7, "v1": 0.0, "v0": 0.14893617021276595, "p": 1.0}]}, {"key": "area:③COMMONS", "label": "③COMMONS の到達率", "kind": "rate", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "c1": 19, "c0": 28, "v1": 0.9047619047619048, "v0": 0.9655172413793104, "p": 0.565}, {"g": "k2", "n1": 17, "n0": 33, "c1": 16, "c0": 31, "v1": 0.9411764705882353, "v0": 0.9393939393939394, "p": 1.0}, {"g": "k3", "n1": 9, "n0": 41, "c1": 9, "c0": 38, "v1": 1.0, "v0": 0.926829268292683, "p": 1.0}, {"g": "k0", "n1": 3, "n0": 47, "c1": 3, "c0": 44, "v1": 1.0, "v0": 0.9361702127659575, "p": 1.0}]}, {"key": "area:④PARKSIDE", "label": "④PARKSIDE の到達率", "kind": "rate", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "c1": 5, "c0": 12, "v1": 0.23809523809523808, "v0": 0.41379310344827586, "p": 0.23776467255788045}, {"g": "k2", "n1": 17, "n0": 33, "c1": 6, "c0": 11, "v1": 0.35294117647058826, "v0": 0.3333333333333333, "p": 1.0}, {"g": "k3", "n1": 9, "n0": 41, "c1": 5, "c0": 12, "v1": 0.5555555555555556, "v0": 0.2926829268292683, "p": 0.24204561948695752}, {"g": "k0", "n1": 3, "n0": 47, "c1": 1, "c0": 16, "v1": 0.3333333333333333, "v0": 0.3404255319148936, "p": 1.0}]}, {"key": "area:⑤HALL［CORE］", "label": "⑤HALL［CORE］ の到達率", "kind": "rate", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "c1": 12, "c0": 19, "v1": 0.5714285714285714, "v0": 0.6551724137931034, "p": 0.5699965069617258}, {"g": "k2", "n1": 17, "n0": 33, "c1": 12, "c0": 19, "v1": 0.7058823529411765, "v0": 0.5757575757575758, "p": 0.5397611932497377}, {"g": "k3", "n1": 9, "n0": 41, "c1": 4, "c0": 27, "v1": 0.4444444444444444, "v0": 0.6585365853658537, "p": 0.27290486673025915}, {"g": "k0", "n1": 3, "n0": 47, "c1": 3, "c0": 28, "v1": 1.0, "v0": 0.5957446808510638, "p": 0.27877551020408164}]}, {"key": "area:⑥OPEN LAB.", "label": "⑥OPEN LAB. の到達率", "kind": "rate", "block": "スタンプの数", "base": "スタンプとつながる回答者 50人", "src": "log", "res": [{"g": "k1", "n1": 21, "n0": 29, "c1": 15, "c0": 20, "v1": 0.7142857142857143, "v0": 0.6896551724137931, "p": 1.0}, {"g": "k2", "n1": 17, "n0": 33, "c1": 12, "c0": 23, "v1": 0.7058823529411765, "v0": 0.696969696969697, "p": 1.0}, {"g": "k3", "n1": 9, "n0": 41, "c1": 6, "c0": 29, "v1": 0.6666666666666666, "v0": 0.7073170731707317, "p": 1.0}, {"g": "k0", "n1": 3, "n0": 47, "c1": 2, "c0": 33, "v1": 0.6666666666666666, "v0": 0.7021276595744681, "p": 1.0}]}, {"key": "posted", "label": "投稿した人の割合", "kind": "rate", "block": "投稿の数", "base": "回答者 58人", "src": "log", "res": [{"g": "k1", "n1": 23, "n0": 35, "c1": 23, "c0": 33, "v1": 1.0, "v0": 0.9428571428571428, "p": 0.5130066545674532}, {"g": "k2", "n1": 21, "n0": 37, "c1": 19, "c0": 37, "v1": 0.9047619047619048, "v0": 1.0, "p": 0.12704174228675136}, {"g": "k3", "n1": 11, "n0": 47, "c1": 11, "c0": 45, "v1": 1.0, "v0": 0.9574468085106383, "p": 1.0}, {"g": "k0", "n1": 3, "n0": 55, "c1": 3, "c0": 53, "v1": 1.0, "v0": 0.9636363636363636, "p": 1.0}]}, {"key": "n_post", "label": "1人あたりの投稿数", "kind": "mean", "block": "投稿の数", "base": "回答者 58人", "src": "log", "res": [{"g": "k1", "n1": 23, "n0": 35, "v1": 1.0434782608695652, "v0": 1.0, "p": 0.6012746706405889}, {"g": "k2", "n1": 21, "n0": 37, "v1": 1.0, "v0": 1.027027027027027, "p": 0.7647919324844328}, {"g": "k3", "n1": 11, "n0": 47, "v1": 1.0, "v0": 1.0212765957446808, "p": 0.8385312034567781}, {"g": "k0", "n1": 3, "n0": 55, "v1": 1.0, "v0": 1.018181818181818, "p": 0.942490103802702}]}, {"key": "場所：飲食", "label": "場所：飲食 の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "staff", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 7, "c0": 9, "v1": 0.35, "v0": 0.2903225806451613, "p": 0.7603895326587548}, {"g": "k2", "n1": 19, "n0": 32, "c1": 7, "c0": 9, "v1": 0.3684210526315789, "v0": 0.28125, "p": 0.5469183890274631}, {"g": "k3", "n1": 10, "n0": 41, "c1": 2, "c0": 14, "v1": 0.2, "v0": 0.34146341463414637, "p": 0.4740934473740016}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 16, "v1": 0.0, "v0": 0.32653061224489793, "p": 1.0}]}, {"key": "場所：物販・展示", "label": "場所：物販・展示 の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "staff", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 8, "c0": 6, "v1": 0.4, "v0": 0.1935483870967742, "p": 0.12309066179505876}, {"g": "k2", "n1": 19, "n0": 32, "c1": 4, "c0": 10, "v1": 0.21052631578947367, "v0": 0.3125, "p": 0.5269350654665926}, {"g": "k3", "n1": 10, "n0": 41, "c1": 1, "c0": 13, "v1": 0.1, "v0": 0.3170731707317073, "p": 0.2496316625740286}, {"g": "k0", "n1": 2, "n0": 49, "c1": 1, "c0": 13, "v1": 0.5, "v0": 0.2653061224489796, "p": 0.4776470588235293}]}, {"key": "場所：ワークショップ", "label": "場所：ワークショップ の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "staff", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 1, "c0": 7, "v1": 0.05, "v0": 0.22580645161290322, "p": 0.12725725055811576}, {"g": "k2", "n1": 19, "n0": 32, "c1": 2, "c0": 6, "v1": 0.10526315789473684, "v0": 0.1875, "p": 0.6935542286883637}, {"g": "k3", "n1": 10, "n0": 41, "c1": 5, "c0": 3, "v1": 0.5, "v0": 0.07317073170731707, "p": 0.004496939638692917}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 8, "v1": 0.0, "v0": 0.16326530612244897, "p": 1.0}]}, {"key": "場所：イベント全体・雰囲気", "label": "場所：イベント全体・雰囲気 の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "staff", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 3, "c0": 5, "v1": 0.15, "v0": 0.16129032258064516, "p": 1.0}, {"g": "k2", "n1": 19, "n0": 32, "c1": 5, "c0": 3, "v1": 0.2631578947368421, "v0": 0.09375, "p": 0.1308785897674182}, {"g": "k3", "n1": 10, "n0": 41, "c1": 0, "c0": 8, "v1": 0.0, "v0": 0.1951219512195122, "p": 0.3291745493084123}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 8, "v1": 0.0, "v0": 0.16326530612244897, "p": 1.0}]}, {"key": "場所：会場の空間・建物", "label": "場所：会場の空間・建物 の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "staff", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 1, "c0": 3, "v1": 0.05, "v0": 0.0967741935483871, "p": 1.0}, {"g": "k2", "n1": 19, "n0": 32, "c1": 1, "c0": 3, "v1": 0.05263157894736842, "v0": 0.09375, "p": 1.0}, {"g": "k3", "n1": 10, "n0": 41, "c1": 2, "c0": 2, "v1": 0.2, "v0": 0.04878048780487805, "p": 0.168187274909964}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 4, "v1": 0.0, "v0": 0.08163265306122448, "p": 1.0}]}, {"key": "場所：ステージ", "label": "場所：ステージ の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "staff", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 1, "c0": 2, "v1": 0.05, "v0": 0.06451612903225806, "p": 1.0}, {"g": "k2", "n1": 19, "n0": 32, "c1": 1, "c0": 2, "v1": 0.05263157894736842, "v0": 0.0625, "p": 1.0}, {"g": "k3", "n1": 10, "n0": 41, "c1": 0, "c0": 3, "v1": 0.0, "v0": 0.07317073170731707, "p": 1.0}, {"g": "k0", "n1": 2, "n0": 49, "c1": 1, "c0": 2, "v1": 0.5, "v0": 0.04081632653061224, "p": 0.11529411764705881}]}, {"key": "行動：食べる", "label": "行動：食べる の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 2, "c0": 8, "v1": 0.1, "v0": 0.25806451612903225, "p": 0.28005129693067654}, {"g": "k2", "n1": 19, "n0": 32, "c1": 7, "c0": 3, "v1": 0.3684210526315789, "v0": 0.09375, "p": 0.027780706718972214}, {"g": "k3", "n1": 10, "n0": 41, "c1": 1, "c0": 9, "v1": 0.1, "v0": 0.21951219512195122, "p": 0.6635022710838449}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 10, "v1": 0.0, "v0": 0.20408163265306123, "p": 1.0}]}, {"key": "行動：買う", "label": "行動：買う の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 4, "c0": 0, "v1": 0.2, "v0": 0.0, "p": 0.019387755102040816}, {"g": "k2", "n1": 19, "n0": 32, "c1": 0, "c0": 4, "v1": 0.0, "v0": 0.125, "p": 0.28348939575830334}, {"g": "k3", "n1": 10, "n0": 41, "c1": 0, "c0": 4, "v1": 0.0, "v0": 0.0975609756097561, "p": 0.5734293717486996}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 4, "v1": 0.0, "v0": 0.08163265306122448, "p": 1.0}]}, {"key": "行動：話す", "label": "行動：話す の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 2, "c0": 0, "v1": 0.1, "v0": 0.0, "p": 0.14901960784313728}, {"g": "k2", "n1": 19, "n0": 32, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.0625, "p": 0.5231372549019607}, {"g": "k3", "n1": 10, "n0": 41, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.04878048780487805, "p": 1.0}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.04081632653061224, "p": 1.0}]}, {"key": "行動：見る・聴く", "label": "行動：見る・聴く の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 1, "c0": 4, "v1": 0.05, "v0": 0.12903225806451613, "p": 0.6364290397009866}, {"g": "k2", "n1": 19, "n0": 32, "c1": 3, "c0": 2, "v1": 0.15789473684210525, "v0": 0.0625, "p": 0.34807965739487284}, {"g": "k3", "n1": 10, "n0": 41, "c1": 0, "c0": 5, "v1": 0.0, "v0": 0.12195121951219512, "p": 0.5688913863417708}, {"g": "k0", "n1": 2, "n0": 49, "c1": 1, "c0": 4, "v1": 0.5, "v0": 0.08163265306122448, "p": 0.18823529411764706}]}, {"key": "行動：応援する", "label": "行動：応援する の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 1, "c0": 4, "v1": 0.05, "v0": 0.12903225806451613, "p": 0.6364290397009866}, {"g": "k2", "n1": 19, "n0": 32, "c1": 3, "c0": 2, "v1": 0.15789473684210525, "v0": 0.0625, "p": 0.34807965739487284}, {"g": "k3", "n1": 10, "n0": 41, "c1": 1, "c0": 4, "v1": 0.1, "v0": 0.0975609756097561, "p": 1.0}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 5, "v1": 0.0, "v0": 0.10204081632653061, "p": 1.0}]}, {"key": "行動：つくる", "label": "行動：つくる の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 0, "c0": 3, "v1": 0.0, "v0": 0.0967741935483871, "p": 0.27058823529411763}, {"g": "k2", "n1": 19, "n0": 32, "c1": 1, "c0": 2, "v1": 0.05263157894736842, "v0": 0.0625, "p": 1.0}, {"g": "k3", "n1": 10, "n0": 41, "c1": 2, "c0": 1, "v1": 0.2, "v0": 0.024390243902439025, "p": 0.0943577430972389}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 3, "v1": 0.0, "v0": 0.061224489795918366, "p": 1.0}]}, {"key": "感情：楽しい", "label": "感情：楽しい の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 7, "c0": 13, "v1": 0.35, "v0": 0.41935483870967744, "p": 0.7707239717202182}, {"g": "k2", "n1": 19, "n0": 32, "c1": 7, "c0": 13, "v1": 0.3684210526315789, "v0": 0.40625, "p": 1.0}, {"g": "k3", "n1": 10, "n0": 41, "c1": 5, "c0": 15, "v1": 0.5, "v0": 0.36585365853658536, "p": 0.48621498028817267}, {"g": "k0", "n1": 2, "n0": 49, "c1": 1, "c0": 19, "v1": 0.5, "v0": 0.3877551020408163, "p": 1.0}]}, {"key": "感情：親しみ", "label": "感情：親しみ の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 2, "c0": 7, "v1": 0.1, "v0": 0.22580645161290322, "p": 0.45351464815899}, {"g": "k2", "n1": 19, "n0": 32, "c1": 4, "c0": 5, "v1": 0.21052631578947367, "v0": 0.15625, "p": 0.7113708432995054}, {"g": "k3", "n1": 10, "n0": 41, "c1": 3, "c0": 6, "v1": 0.3, "v0": 0.14634146341463414, "p": 0.3533965209062113}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 9, "v1": 0.0, "v0": 0.1836734693877551, "p": 1.0}]}, {"key": "感情：感動", "label": "感情：感動 の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 3, "c0": 3, "v1": 0.15, "v0": 0.0967741935483871, "p": 0.6680439058139445}, {"g": "k2", "n1": 19, "n0": 32, "c1": 2, "c0": 4, "v1": 0.10526315789473684, "v0": 0.125, "p": 1.0}, {"g": "k3", "n1": 10, "n0": 41, "c1": 0, "c0": 6, "v1": 0.0, "v0": 0.14634146341463414, "p": 0.3308444561913572}, {"g": "k0", "n1": 2, "n0": 49, "c1": 1, "c0": 5, "v1": 0.5, "v0": 0.10204081632653061, "p": 0.22352941176470584}]}, {"key": "感情：意外", "label": "感情：意外 の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 3, "c0": 1, "v1": 0.15, "v0": 0.03225806451612903, "p": 0.2867146858743498}, {"g": "k2", "n1": 19, "n0": 32, "c1": 0, "c0": 4, "v1": 0.0, "v0": 0.125, "p": 0.28348939575830334}, {"g": "k3", "n1": 10, "n0": 41, "c1": 1, "c0": 3, "v1": 0.1, "v0": 0.07317073170731707, "p": 1.0}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 4, "v1": 0.0, "v0": 0.08163265306122448, "p": 1.0}]}, {"key": "感情：応援したい", "label": "感情：応援したい の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 1, "c0": 4, "v1": 0.05, "v0": 0.12903225806451613, "p": 0.6364290397009866}, {"g": "k2", "n1": 19, "n0": 32, "c1": 3, "c0": 2, "v1": 0.15789473684210525, "v0": 0.0625, "p": 0.34807965739487284}, {"g": "k3", "n1": 10, "n0": 41, "c1": 1, "c0": 4, "v1": 0.1, "v0": 0.0975609756097561, "p": 1.0}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 5, "v1": 0.0, "v0": 0.10204081632653061, "p": 1.0}]}, {"key": "感情：やってみたい", "label": "感情：やってみたい の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.06451612903225806, "p": 0.5137254901960785}, {"g": "k2", "n1": 19, "n0": 32, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.0625, "p": 0.5231372549019607}, {"g": "k3", "n1": 10, "n0": 41, "c1": 2, "c0": 0, "v1": 0.2, "v0": 0.0, "p": 0.03529411764705883}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.04081632653061224, "p": 1.0}]}, {"key": "B面にふれた", "label": "B面にふれた の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 3, "c0": 3, "v1": 0.15, "v0": 0.0967741935483871, "p": 0.6680439058139445}, {"g": "k2", "n1": 19, "n0": 32, "c1": 3, "c0": 3, "v1": 0.15789473684210525, "v0": 0.09375, "p": 0.658559445980057}, {"g": "k3", "n1": 10, "n0": 41, "c1": 0, "c0": 6, "v1": 0.0, "v0": 0.14634146341463414, "p": 0.3308444561913572}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 6, "v1": 0.0, "v0": 0.12244897959183673, "p": 1.0}]}, {"key": "交流の言葉", "label": "交流の言葉 の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 2, "c0": 0, "v1": 0.1, "v0": 0.0, "p": 0.14901960784313728}, {"g": "k2", "n1": 19, "n0": 32, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.0625, "p": 0.5231372549019607}, {"g": "k3", "n1": 10, "n0": 41, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.04878048780487805, "p": 1.0}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.04081632653061224, "p": 1.0}]}, {"key": "会社：社員・人", "label": "会社：社員・人 の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 3, "c0": 6, "v1": 0.15, "v0": 0.1935483870967742, "p": 1.0}, {"g": "k2", "n1": 19, "n0": 32, "c1": 4, "c0": 5, "v1": 0.21052631578947367, "v0": 0.15625, "p": 0.7113708432995054}, {"g": "k3", "n1": 10, "n0": 41, "c1": 1, "c0": 8, "v1": 0.1, "v0": 0.1951219512195122, "p": 0.6674610678946231}, {"g": "k0", "n1": 2, "n0": 49, "c1": 1, "c0": 8, "v1": 0.5, "v0": 0.16326530612244897, "p": 0.32470588235294123}]}, {"key": "会社：社名だけ", "label": "会社：社名だけ の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 1, "c0": 3, "v1": 0.05, "v0": 0.0967741935483871, "p": 1.0}, {"g": "k2", "n1": 19, "n0": 32, "c1": 1, "c0": 3, "v1": 0.05263157894736842, "v0": 0.09375, "p": 1.0}, {"g": "k3", "n1": 10, "n0": 41, "c1": 2, "c0": 2, "v1": 0.2, "v0": 0.04878048780487805, "p": 0.168187274909964}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 4, "v1": 0.0, "v0": 0.08163265306122448, "p": 1.0}]}, {"key": "会社：オフィス・会場の空間", "label": "会社：オフィス・会場の空間 の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 1, "c0": 1, "v1": 0.05, "v0": 0.03225806451612903, "p": 1.0}, {"g": "k2", "n1": 19, "n0": 32, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.0625, "p": 0.5231372549019607}, {"g": "k3", "n1": 10, "n0": 41, "c1": 1, "c0": 1, "v1": 0.1, "v0": 0.024390243902439025, "p": 0.3568627450980393}, {"g": "k0", "n1": 2, "n0": 49, "c1": 0, "c0": 2, "v1": 0.0, "v0": 0.04081632653061224, "p": 1.0}]}, {"key": "応援・称賛", "label": "応援・称賛 の投稿をした人", "kind": "rate", "block": "投稿の内容", "base": "内容を読む対象の投稿がある回答者 51人", "src": "ai", "res": [{"g": "k1", "n1": 20, "n0": 31, "c1": 3, "c0": 6, "v1": 0.15, "v0": 0.1935483870967742, "p": 1.0}, {"g": "k2", "n1": 19, "n0": 32, "c1": 4, "c0": 5, "v1": 0.21052631578947367, "v0": 0.15625, "p": 0.7113708432995054}, {"g": "k3", "n1": 10, "n0": 41, "c1": 1, "c0": 8, "v1": 0.1, "v0": 0.1951219512195122, "p": 0.6674610678946231}, {"g": "k0", "n1": 2, "n0": 49, "c1": 1, "c0": 8, "v1": 0.5, "v0": 0.16326530612244897, "p": 0.32470588235294123}]}], "meta": {"n_resp": 58, "n_stamp": 50, "n_postlab": 51, "n_posted": 56, "n_posts": 59, "n_lab_posts": 53, "n_no_stamp": 8, "group_stamp": {"k1": 21, "k2": 17, "k3": 9, "k0": 3}, "group_postlab": {"k1": 20, "k2": 19, "k3": 10, "k0": 2}, "n_tests": 123}};
+const G = [
+  {k:'k1', no:'①', name:'自分もやってみたい（出展してみたい）と感じた', short:'① やってみたい', cls:'c1'},
+  {k:'k2', no:'②', name:'普段関わりの少ない人と会話・交流できた', short:'② 交流できた', cls:'c2'},
+  {k:'k3', no:'③', name:'所属する会社のイメージが良くなった', short:'③ 会社のイメージ', cls:'c3'},
+  {k:'k0', no:'', name:'その他（自由記述）', short:'その他', cls:'c0'},
+];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = v => Math.round(v * 100) + '%';
+const num = v => v == null ? '–' : v.toFixed(1);
+const fmtv = (it, v) => it.kind === 'rate' ? pct(v) : num(v);
+const sig = p => p < 0.05 ? '統計的に有意' : '傾向';
+const SRCN = {log:'記録', log_ai:'記録', staff:'運営の確認', ai:'AI判定'};
+const M = D.meta, n = M.n_resp;
+$('#nResp').textContent = n + '人';
+
+/* 分ける */
+$('#tiles').innerHTML = G.map(g => `<div class="tile ${g.cls}"><div class="lab" title="${esc(g.name)}">${esc(g.no ? g.no + ' ' + g.name : g.name)}</div>
+  <div class="val">${D.groups[g.k]}<small>人</small><small>${pct(D.groups[g.k] / n)}</small></div>
+  <div class="cap">スタンプとつながる ${M.group_stamp[g.k]}人／内容を読む投稿がある ${M.group_postlab[g.k]}人${g.k === 'k0' ? '（参考）' : ''}</div></div>`).join('');
+
+/* 数える：全体の値を足す */
+const COUNT_KEYS = ['n_spot','n_booth','n_staff','n_corp','n_other','n_2f','n_area','n_post'];
+const byKey = Object.fromEntries(D.items.map(it => [it.key, it]));
+const allMean = it => { const r = it.res.find(x => x.g === 'k1'); return (r.v1 * r.n1 + r.v0 * r.n0) / (r.n1 + r.n0); };
+const shade = (v, lo, hi) => hi > lo ? `background:rgba(100,116,139,${(0.05 + 0.40 * (v - lo) / (hi - lo)).toFixed(3)})` : '';
+$('#countTbl').innerHTML = `<thead><tr><th>1人あたり</th>${G.map(g => `<th class="${g.cls}${g.k==='k0'?' ref':''}"><span></span>${esc(g.short)}</th>`).join('')}<th>全体</th></tr></thead><tbody>` +
+  COUNT_KEYS.map(k => { const it = byKey[k];
+    const vs = G.filter(g => g.k !== 'k0').map(g => +it.res.find(x => x.g === g.k).v1.toFixed(1)), lo = Math.min(...vs), hi = Math.max(...vs);
+    return `<tr><td>${esc(it.label.replace('の数','').replace('1人あたりの',''))}</td>${G.map(g => { const r = it.res.find(x => x.g === g.k); return `<td class="${g.k==='k0'?'ref':''}" style="${g.k==='k0'?'':shade(+r.v1.toFixed(1), lo, hi)}">${num(r.v1)}</td>`; }).join('')}<td>${num(allMean(it))}</td></tr>`;
+  }).join('') + '</tbody>';
+
+/* 比べる：p<0.10、そのグループ5人以上、どちらかに3人以上 */
+const READ = {
+  'k1|start308': 'DROPのブース（受付）から始めた人が少ない。',
+  'k1|start1f': '最初から出展ブースに向かった人が多い。出展者を目当てに来場した人が ① を選んでいる可能性がある。',
+  'k1|行動：買う': '出展物を買ったことを投稿に書いた人がいる（それ以外の回答者には見られない）。',
+  'k2|行動：食べる': '飲食の場面を投稿に書いた人が多い。',
+  'k3|場所：ワークショップ': 'ワークショップの投稿をした人が半数。体験型のコンテンツと「会社のイメージ」の結びつきが見られる。',
+  'k3|行動：つくる': 'つくる体験を書いた人がいる。',
+  'k3|感情：やってみたい': '「やってみたい」の気持ちを書いた人がいる（それ以外の回答者には見られない）。',
+};
+const picks = {};
+for (const it of D.items) for (const r of it.res) {
+  if (r.g === 'k0' || r.p == null || r.p >= 0.10 || r.n1 < 5) continue;
+  if (it.kind === 'rate' && Math.max(r.c1, r.c0) < 3) continue;
+  (picks[r.g] ||= []).push({it, r});
+}
+$('#picks').innerHTML = G.filter(g => g.k !== 'k0').map(g => {
+  const L = (picks[g.k] || []).sort((a, b) => a.r.p - b.r.p);
+  return `<div class="pick ${g.cls}"><h3>${esc(g.no + ' ' + g.name)}</h3>
+    <div class="who">選んだ ${D.groups[g.k]}人 と、それ以外の回答者を比べる</div>
+    ${L.length ? L.map(({it, r}) => {
+      const mx = it.kind === 'rate' ? 1 : Math.max(r.v1, r.v0) * 1.15;
+      const cnt = (c, nn) => it.kind === 'rate' ? `（${c}/${nn}）` : '';
+      return `<div class="item"><div class="t s-${it.src.startsWith('log')?'log':it.src}"><span class="src ${it.src.startsWith('log')?'log':it.src}">${SRCN[it.src]}</span>${esc(it.block === '投稿の内容' ? it.label.replace(' の投稿をした人', '') + ' の投稿をした人の割合' : it.label)}</div><div class="p"><b>${sig(r.p)}</b>　p=${r.p.toFixed(3)}</div>
+        <div class="bar me"><span class="nm">${esc(g.no)}を選んだ</span><div class="tr"><div style="width:${r.v1 / mx * 100}%"></div></div><span class="v">${fmtv(it, r.v1)}${cnt(r.c1, r.n1)}</span></div>
+        <div class="bar ot"><span class="nm">それ以外</span><div class="tr"><div style="width:${r.v0 / mx * 100}%"></div></div><span class="v">${fmtv(it, r.v0)}${cnt(r.c0, r.n0)}</span></div>
+        ${READ[g.k + '|' + it.key] ? `<div class="read">${esc(READ[g.k + '|' + it.key])}</div>` : ''}</div>`;
+    }).join('') : '<div class="none">差のある項目はない。</div>'}</div>`;
+}).join('');
+
+$('#caution').innerHTML = [
+  `回答者は特典に応募した人だけで、人数が少ない（① ${D.groups.k1}人・② ${D.groups.k2}人・③ ${D.groups.k3}人）。数人の違いで割合が大きく動く。`,
+  `比べた項目は約${Math.round(M.n_tests / 10) * 10}組あり、p&lt;0.10 の差は偶然でも数個は出る。ここに出した差は「次に確かめる候補」として扱い、投稿の事例と合わせて読む。`,
+  `「行動：買う」「行動：食べる」などの<b>AI判定</b>は、投稿の本文・写真に書かれた・写った内容から AI が付けたラベルで、運営の確認前である。本人に「食べたか」を聞いたものではなく、「食べた場面を投稿に書いたか」を表す。取得の開始（記録）や投稿の場所（運営の確認）より確かさは低い。`,
+  `設問は1つだけ選ぶ形のため、「それ以外」はほかの効果を選んだ人である。①②③の効果を感じなかった人ではない。`,
+  `いずれも相関であり、体験が効果を生んだとは言えない（例：ワークショップに行ったから ③ を選んだのか、③ を感じやすい人がワークショップに行ったのかは区別できない）。`,
+].map(x => '・' + x).join('<br>');
+
+/* すべての比較 */
+let blk = '';
+$('#allTbl').innerHTML = `<thead><tr><th>項目</th>${G.filter(g=>g.k!=='k0').map(g => `<th class="${g.cls}"><span></span>${esc(g.short)}</th>`).join('')}<th class="ref">その他（参考）</th></tr></thead><tbody>` +
+  D.items.map(it => {
+    const head = it.block !== blk ? (blk = it.block, `<tr><td colspan="5" style="font-weight:800;padding-top:16px">${esc(it.block)}<span style="font-weight:500;color:var(--dim);font-size:11.5px;margin-left:8px">${esc(it.base)}</span></td></tr>`) : '';
+    return head + `<tr><td class="s-${it.src.startsWith('log')?'log':it.src}"><span class="src ${it.src.startsWith('log')?'log':it.src}">${SRCN[it.src]}</span>${esc(it.label)}</td>${G.map(g => { const r = it.res.find(x => x.g === g.k);
+      const hot = g.k !== 'k0' && r.p != null && r.p < 0.10;
+      return `<td class="${g.cls}${g.k==='k0'?' ref':''}">${r.v1 == null ? '–' : `<span class="${hot?'hit':''}">${fmtv(it, r.v1)}</span>`} <span style="color:var(--dim)">(${fmtv(it, r.v0)})</span></td>`; }).join('')}</tr>`;
+  }).join('') + '</tbody>';
+
+/* データと集計の決め */
+$('#dn').innerHTML = [
+  ['分析の型', '木村さん定例（品川分析相談）の「分ける・数える・比べる」。KPIの選択肢を選んだかで人を分け、取得したスタンプと投稿を数え、それ以外の人と比べる。'],
+  ['元データ', '3_Data_preparation / culture-snack-2026 / mart_action_stamp.csv・mart_user.csv・mart_action_drop.csv（11/24 書き出し＋限定公開1件の版）、survey / CULTURE_SNACK_アンケート分析用_20261124_102000 - 個人情報削除.xlsx、derived / cs2026_stamp_spot_tags.csv・cs2026_post_labels.csv'],
+  ['対象と除外', `事後アンケート（特典応募時）に答えた ${n}人（運営メンバーを除く）。スタンプとつながるのは ${M.n_stamp}人（つながらない ${M.n_no_stamp}人は、金曜18時台のシステムトラブルの時間帯に登録した人と、別イベントで登録しこのイベントのスタンプがない人）。投稿は ${M.n_posted}人・${M.n_posts}件。内容を読む対象（運営・限定公開・告知などを除く）は ${M.n_postlab}人・${M.n_lab_posts}件。`],
+  ['定義', '同じ人の同じスポットは1回と数える。1Fの出展ブースは DROPのブース（308）を含まない。社員ブース・企業コラボ・個人・地域の区分とエリアは AI 分類の案（運営の確認前）。投稿の内容（場所・行動・感情・B面・会社・応援）は投稿ラベル（AI、運営の確認前）で、その内容の投稿を1件以上した人の割合。'],
+  ['検定', '割合はフィッシャーの正確検定、数はマン・ホイットニーの U 検定（両側）。p&lt;0.05 を「統計的に有意」、0.05〜0.10 を「傾向」と表記。「その他」（3人）は比べていない。'],
+  ['掲載のルール', '集計値のみ。投稿の本文・写真・投稿者名は載せていない。'],
+].map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('');
+}
+</script>
+</body>
+</html>
